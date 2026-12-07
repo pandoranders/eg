@@ -2,62 +2,62 @@
   "name": "images",
   "children": [
     {
-      "name": "test 1",
+      "name": "Paris",
       "children": [],
       "photos": [
         {
           "name": "IMG_6124.JPEG",
-          "url": "./images/test%201/IMG_6124.JPEG"
+          "url": "./images/Paris/IMG_6124.JPEG"
         },
         {
           "name": "IMG_6125.JPEG",
-          "url": "./images/test%201/IMG_6125.JPEG"
+          "url": "./images/Paris/IMG_6125.JPEG"
         },
         {
           "name": "IMG_6126.JPEG",
-          "url": "./images/test%201/IMG_6126.JPEG"
+          "url": "./images/Paris/IMG_6126.JPEG"
         },
         {
           "name": "IMG_6127.JPEG",
-          "url": "./images/test%201/IMG_6127.JPEG"
+          "url": "./images/Paris/IMG_6127.JPEG"
         },
         {
           "name": "IMG_6128.JPEG",
-          "url": "./images/test%201/IMG_6128.JPEG"
+          "url": "./images/Paris/IMG_6128.JPEG"
         },
         {
           "name": "IMG_6129.JPEG",
-          "url": "./images/test%201/IMG_6129.JPEG"
+          "url": "./images/Paris/IMG_6129.JPEG"
         },
         {
           "name": "IMG_6130.JPEG",
-          "url": "./images/test%201/IMG_6130.JPEG"
+          "url": "./images/Paris/IMG_6130.JPEG"
         },
         {
           "name": "IMG_6131.JPEG",
-          "url": "./images/test%201/IMG_6131.JPEG"
+          "url": "./images/Paris/IMG_6131.JPEG"
         }
       ]
     },
     {
-      "name": "test 2",
+      "name": "Gata",
       "children": [],
       "photos": [
         {
           "name": "IMG_6116.JPG",
-          "url": "./images/test%202/IMG_6116.JPG"
+          "url": "./images/Gata/IMG_6116.JPG"
         },
         {
           "name": "IMG_6117.JPG",
-          "url": "./images/test%202/IMG_6117.JPG"
+          "url": "./images/Gata/IMG_6117.JPG"
         },
         {
           "name": "IMG_6118.JPG",
-          "url": "./images/test%202/IMG_6118.JPG"
+          "url": "./images/Gata/IMG_6118.JPG"
         },
         {
           "name": "IMG_6121.JPEG",
-          "url": "./images/test%202/IMG_6121.JPEG"
+          "url": "./images/Gata/IMG_6121.JPEG"
         }
       ]
     }
