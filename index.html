@@ -205,13 +205,13 @@
     }
     #full-image {
       position: absolute;
-      inset: 0;
+      top: 50%;
+      left: 50%;
+      translate: -50% -50%;
       display: block;
       width: 100%;
       height: 100%;
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain;
+      object-fit: cover;
       object-position: center;
       user-select: none;
       -webkit-user-drag: none;
@@ -475,7 +475,7 @@
 
       if (animate && direction && !reduceMotion.matches) {
         slideAnimation = fullImage.animate(
-          [{ transform: 'translateX(' + (direction * 9) + '%)', opacity: 0.5 }, { transform: 'none', opacity: 1 }],
+          [{ transform: 'translateX(' + (direction * stage.clientWidth * .09) + 'px)', opacity: 0.5 }, { transform: 'none', opacity: 1 }],
           { duration: 180, easing: 'ease-out' }
         );
       }
@@ -513,9 +513,17 @@
     }
 
     function paintZoom() {
-      const fit = Math.min(stage.clientWidth / fullImage.naturalWidth, stage.clientHeight / fullImage.naturalHeight);
-      const limitX = Math.max(0, (fullImage.naturalWidth * fit * zoom - stage.clientWidth) / 2) || 0;
-      const limitY = Math.max(0, (fullImage.naturalHeight * fit * zoom - stage.clientHeight) / 2) || 0;
+      const { clientWidth, clientHeight } = stage;
+      const { naturalWidth, naturalHeight } = fullImage;
+      const fit = naturalWidth && naturalHeight
+        ? Math.max(clientWidth / naturalWidth, clientHeight / naturalHeight)
+        : 0;
+      const width = naturalWidth * fit;
+      const height = naturalHeight * fit;
+      fullImage.style.width = width ? width + 'px' : '';
+      fullImage.style.height = height ? height + 'px' : '';
+      const limitX = Math.max(0, (width * zoom - clientWidth) / 2);
+      const limitY = Math.max(0, (height * zoom - clientHeight) / 2);
       panX = Math.max(-limitX, Math.min(limitX, panX));
       panY = Math.max(-limitY, Math.min(limitY, panY));
       fullImage.style.transform = zoom === 1 ? '' : 'translate(' + panX + 'px, ' + panY + 'px) scale(' + zoom + ')';
