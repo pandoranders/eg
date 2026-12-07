@@ -24,6 +24,7 @@
       --bottom: max(.95rem, env(safe-area-inset-bottom));
       --top: max(clamp(2rem, 9dvh, 6rem), env(safe-area-inset-top));
       --radius: clamp(1rem, 5.5vw, 2rem);
+      --close-size: 48px;
       touch-action: pan-x pan-y;
     }
 
@@ -135,23 +136,30 @@
     }
     .folder-title {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       align-content: center;
       width: clamp(8.75rem, 38vw, 13rem);
       min-width: 0;
-      min-height: 48px;
-      padding: .3rem .75rem;
+      height: var(--close-size);
+      padding-inline: .75rem;
       border-radius: 999px;
       background: var(--accent);
       color: var(--page);
     }
-    #album-name { overflow-wrap: anywhere; font-size: clamp(1.05rem, 4vw, 1.35rem); }
-    #photo-count { font-size: .92rem; }
+    #album-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: clamp(1.05rem, 4vw, 1.35rem);
+      line-height: 1.1;
+    }
+    #photo-count { font-size: .92rem; line-height: 1.2; }
     .close {
       display: grid;
       place-items: center;
       flex: none;
-      width: 48px;
-      height: 48px;
+      width: var(--close-size);
+      height: var(--close-size);
       border-radius: 50%;
       background: var(--accent);
       color: var(--page);
