@@ -120,32 +120,37 @@
     #photos > li:nth-child(10n + 5), #photos > li:nth-child(10n + 6) { grid-column: span 2; aspect-ratio: auto; }
     .photo { position: absolute; inset: 0; height: 100%; overflow: hidden; background: var(--accent); }
 
-    .bottom-bar {
-      display: grid;
-      grid-template-columns: 48px minmax(0, 1fr) 48px;
-      align-items: center;
-      gap: .55rem;
-      min-height: 48px;
-    }
     #folder-bar {
       position: fixed;
       z-index: 2;
       right: 0;
-      bottom: 0;
+      bottom: var(--bottom);
       left: 0;
-      max-width: 72rem;
-      margin: auto;
-      padding: .8rem var(--gutter) var(--bottom);
+      display: flex;
+      align-items: center;
+      gap: .55rem;
+      width: max-content;
+      max-width: calc(100% - 2 * var(--gutter));
+      margin-inline: auto;
       text-align: center;
-      background: var(--page);
     }
-    .folder-title, #dots { grid-column: 2; min-width: 0; }
+    .folder-title {
+      display: grid;
+      align-content: center;
+      width: clamp(8.75rem, 38vw, 13rem);
+      min-width: 0;
+      min-height: 48px;
+      padding: .3rem .75rem;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--page);
+    }
     #album-name { overflow-wrap: anywhere; font-size: clamp(1.05rem, 4vw, 1.35rem); }
     #photo-count { font-size: .92rem; }
     .close {
-      grid-column: 3;
       display: grid;
       place-items: center;
+      flex: none;
       width: 48px;
       height: 48px;
       border-radius: 50%;
@@ -172,8 +177,7 @@
     }
     #viewer-content {
       display: grid;
-      grid-template-rows: minmax(0, 1fr) auto;
-      gap: .7rem;
+      grid-template-rows: auto minmax(0, 1fr) auto;
       width: 100%;
       height: 100%;
       max-width: 72rem;
@@ -181,6 +185,7 @@
       padding: max(.8rem, env(safe-area-inset-top)) var(--gutter) var(--bottom);
     }
     #stage {
+      grid-row: 2;
       position: relative;
       display: grid;
       place-items: center;
@@ -208,13 +213,20 @@
     #full-image.is-zoomed { cursor: grab; }
     #dots {
       --dot-step: 15px;
+      grid-row: 1;
       display: grid;
       grid-auto-flow: column;
       grid-auto-columns: minmax(0, 1fr);
       align-items: center;
       justify-self: center;
       width: min(100%, calc(var(--dot-count, 5) * var(--dot-step)));
+      margin-bottom: .4rem;
       overflow: hidden;
+    }
+    #close-photo {
+      grid-row: 3;
+      justify-self: center;
+      margin-top: .7rem;
     }
     .dot { display: grid; min-width: 0; place-items: center; height: 44px; }
     .dot::before {
@@ -261,7 +273,7 @@
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
   SOFTWARE.
   -->
-  <footer id="folder-bar" class="bottom-bar" hidden>
+  <footer id="folder-bar" hidden>
     <div class="folder-title">
       <h1 id="album-name" tabindex="-1"></h1>
       <p id="photo-count"></p>
@@ -275,15 +287,13 @@
   <dialog id="viewer" aria-label="Fullscreen photo viewer" aria-describedby="viewer-help">
     <div id="viewer-content">
       <p id="viewer-help" class="sr-only">Swipe or use the arrow keys to change photos. Use plus and minus to zoom the photo, or 0 to reset.</p>
+      <div id="dots" role="group" aria-label="Select a photo"></div>
       <div id="stage"><img id="full-image" alt="" draggable="false"></div>
-      <div class="bottom-bar">
-        <div id="dots" role="group" aria-label="Select a photo"></div>
-        <button id="close-photo" class="close" type="button" aria-label="Close photo viewer" autofocus>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M18 6 6 18"></path><path d="m6 6 12 12"></path>
-          </svg>
-        </button>
-      </div>
+      <button id="close-photo" class="close" type="button" aria-label="Close photo viewer" autofocus>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18"></path><path d="m6 6 12 12"></path>
+        </svg>
+      </button>
       <p id="photo-status" class="sr-only" aria-live="polite"></p>
     </div>
   </dialog>
