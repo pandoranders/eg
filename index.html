@@ -2,241 +2,153 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>e-gallery</title>
   <style>
     :root {
       color-scheme: light;
-      font: 100%/1.5 "Segoe UI", system-ui, sans-serif;
-      background: #f3f2ef;
+      font: 100%/1.4 system-ui, sans-serif;
       color: #1b1b19;
-      --muted: #62625d;
-      --gutter: clamp(1rem, 5vw, 4rem);
-      --page-inset: max(var(--gutter), env(safe-area-inset-left), env(safe-area-inset-right));
-      --nav-height: 62px;
-      --nav-bottom: calc(.75rem + env(safe-area-inset-bottom));
-      --gallery-bottom: calc(var(--nav-height) + var(--nav-bottom) + 1rem);
+      background: #fff;
+      --muted: #696864;
+      --matte: #f0efec;
+      --gutter: max(clamp(.875rem, 3vw, 2rem), env(safe-area-inset-left), env(safe-area-inset-right));
+      --bottom: max(.95rem, env(safe-area-inset-bottom));
+      --top: max(clamp(2rem, 9dvh, 6rem), env(safe-area-inset-top));
+      --radius: clamp(1rem, 5.5vw, 2rem);
+      touch-action: pan-x pan-y;
     }
 
     * { box-sizing: border-box; }
-    html { scroll-padding-bottom: var(--gallery-bottom); }
-    body {
-      max-width: 1120px;
-      margin: auto;
-      padding: max(1rem, env(safe-area-inset-top)) var(--page-inset) var(--gallery-bottom);
-    }
-    h1, h2, p { margin: 0; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    button { color: inherit; font: inherit; border: 0; padding: 0; background: transparent; cursor: pointer; }
+    button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+    h1, p { margin: 0; }
+    ul { margin: 0; padding: 0; list-style: none; }
 
-    button { font: inherit; cursor: pointer; border: 0; }
-    button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
-
-    .glass {
-      --glass-base: #faf9f6;
-      --glass-tint: rgb(249 248 245 / 53%);
-      --glass-shine: rgb(255 255 255 / 78%);
-      --glass-shade: rgb(79 77 70 / 15%);
-      --glass-edge: rgb(255 255 255 / 72%);
-      --glass-hover: rgb(255 255 255 / 30%);
-      position: relative;
-      border: 1px solid var(--glass-edge);
-      border-radius: 999px;
-      background: var(--glass-base);
-      box-shadow:
-        inset 0 1px 1px var(--glass-shine),
-        inset 1px 0 3px var(--glass-shine),
-        inset 0 -2px 5px var(--glass-shade),
-        0 1px 1px rgb(30 28 23 / 14%),
-        0 6px 18px rgb(30 28 23 / 15%);
-    }
-
-    @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-      .glass {
-        background:
-          radial-gradient(ellipse at 16% -16%, var(--glass-shine), transparent 58%),
-          radial-gradient(ellipse at 91% 118%, var(--glass-shine), transparent 55%),
-          var(--glass-tint);
-        -webkit-backdrop-filter: blur(5px) saturate(160%);
-        backdrop-filter: blur(5px) saturate(160%);
-      }
-      .glass::before {
-        content: '';
-        position: absolute;
-        inset: 2px;
-        border-radius: inherit;
-        border: 1px solid transparent;
-        border-top-color: var(--glass-shine);
-        border-bottom-color: var(--glass-shade);
-        pointer-events: none;
-      }
-    }
-
-    .glass-optics .gallery-nav .glass {
-      backdrop-filter: url("#glass-pill-optics") blur(3px) saturate(160%);
-    }
-
-    .glass-optics .gallery-nav .glass-button {
-      backdrop-filter: url("#glass-button-optics") blur(3px) saturate(160%);
-    }
-
-    @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-      .glass, .glass-optics .gallery-nav .glass, .glass-optics .gallery-nav .glass-button {
-        background: var(--glass-base);
-        -webkit-backdrop-filter: none;
-        backdrop-filter: none;
-      }
-      .glass::before { display: none; }
-    }
-
-    @media (forced-colors: active) {
-      .glass { border-color: ButtonText; }
-      .glass::before { display: none; }
-    }
-
-    .gallery-nav {
-      position: fixed;
-      z-index: 2;
-      bottom: var(--nav-bottom);
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: .45rem;
-      width: min(calc(100% - 2 * var(--page-inset)), 25rem);
-      min-height: var(--nav-height);
-      text-align: center;
-    }
-
-    .nav-title {
-      display: grid;
-      align-content: center;
-      min-width: 0;
-      min-height: 56px;
-      padding: .35rem 1rem;
-    }
-    .gallery-nav .glass-button { width: 54px; height: 54px; }
-    #album-name {
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
       overflow: hidden;
-      text-overflow: ellipsis;
+      clip-path: inset(50%);
       white-space: nowrap;
-      font-size: clamp(1rem, 3.8vw, 1.25rem);
-      font-weight: 680;
-      line-height: 1.25;
-      letter-spacing: -.035em;
     }
-    #photo-count { color: var(--muted); font-size: .75rem; line-height: 1.3; }
 
-    .glass-button {
+    #gallery { max-width: 72rem; margin: auto; padding: var(--top) var(--gutter) calc(5rem + var(--bottom)); }
+    #message { max-width: 72rem; margin: var(--top) auto 0; padding-inline: var(--gutter); color: var(--muted); }
+    #message:not([hidden]) + #gallery { padding-top: 1rem; }
+    #carousel { position: relative; }
+    #albums {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr));
+      gap: .75rem;
+      margin-bottom: .75rem;
+    }
+    #albums:empty, #photos:empty { display: none; }
+
+    .album, .photo { display: block; width: 100%; border-radius: var(--radius); }
+    .album-cover {
       display: grid;
       place-items: center;
+      overflow: hidden;
+      aspect-ratio: 4 / 3;
+      border-radius: var(--radius);
+      background: var(--matte);
+    }
+    .album-cover img, .photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .album-cover img { grid-area: 1 / 1; }
+    .album-cover:empty::before {
+      content: '';
+      width: 2.25rem;
+      height: 1.6rem;
+      border: 1px solid #a9a7a0;
+      border-radius: .4rem;
+    }
+    .album-label { display: block; margin-top: .65rem; overflow-wrap: anywhere; }
+
+    #gallery[data-view="root"] { max-width: 46rem; padding-inline: 0; padding-bottom: var(--bottom); }
+    #gallery[data-view="root"] #albums {
+      --slide: min(79%, 35rem);
+      --gap: clamp(.8rem, 4vw, 1.35rem);
+      display: flex;
+      gap: var(--gap);
+      overflow: auto hidden;
+      overscroll-behavior-inline: contain;
+      padding: 0 var(--gutter) .25rem;
+      margin-bottom: 0;
+      scroll-padding-inline-start: var(--gutter);
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+    #gallery[data-view="root"] #albums:empty { display: none; }
+    #gallery[data-view="root"] #albums::-webkit-scrollbar, #dots::-webkit-scrollbar { display: none; }
+    #gallery[data-view="root"] #albums::after { content: ''; flex: 0 0 max(0px, calc(100% - var(--slide) - var(--gap))); }
+    #gallery[data-view="root"] #albums > li { flex: 0 0 var(--slide); min-width: 0; scroll-snap-align: start; }
+    #gallery[data-view="root"] .album-cover { height: max(12rem, calc(100dvh - var(--top) - var(--bottom) - 4.25rem)); aspect-ratio: auto; }
+    #gallery[data-view="root"] .album-label { margin-top: .85rem; font-size: clamp(1.05rem, 4vw, 1.35rem); font-weight: 550; }
+    #gallery[data-view="root"] #photos { margin: .9rem var(--gutter) 0; }
+
+    .carousel-control {
+      display: none;
+      position: absolute;
+      top: 44%;
+      z-index: 1;
       width: 44px;
       height: 44px;
-      padding: 0;
-      color: inherit;
       border-radius: 50%;
-      flex: none;
-      font-size: 1.3rem;
-      line-height: 1;
+      background: rgb(255 255 255 / 90%);
+      box-shadow: 0 2px 12px rgb(0 0 0 / 14%);
+      font-size: 1.4rem;
     }
-    .glass-button:not(.glass) { background: transparent; }
-    .glass-button[hidden] { display: none; }
-    .glass-button:enabled:hover, .glass-button:enabled:active { background-color: var(--glass-hover); }
-    @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-      .glass-button.glass, .glass-button.glass:enabled:hover, .glass-button.glass:enabled:active {
-        background: var(--glass-base);
-      }
+    #album-prev { left: var(--gutter); }
+    #album-next { right: var(--gutter); }
+    @media (any-pointer: fine) {
+      #gallery[data-view="root"] .carousel-control { display: block; }
     }
 
-    .nav-icon { display: block; position: relative; }
-    .nav-icon--back {
-      width: .58rem;
-      height: .58rem;
-      border: solid currentColor;
-      border-width: 0 0 2px 2px;
-      transform: translateX(.09rem) rotate(45deg);
-    }
-    .nav-icon--folder {
-      width: 1.08rem;
-      height: .72rem;
-      border: 1.6px solid currentColor;
-      border-radius: .18rem;
-      margin-top: .12rem;
-    }
-    .nav-icon--folder::before {
-      content: '';
-      position: absolute;
-      top: -.29rem;
-      left: -.1rem;
-      width: .5rem;
-      height: .26rem;
-      border: 1.6px solid currentColor;
-      border-bottom: 0;
-      border-radius: .18rem .18rem 0 0;
-    }
+    #photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: clamp(.55rem, 3vw, 1.2rem); }
+    #photos > li { position: relative; min-width: 0; aspect-ratio: 1.04; }
+    #photos > li:nth-child(10n + 5), #photos > li:nth-child(10n + 6) { grid-column: span 2; aspect-ratio: auto; }
+    .photo { position: absolute; inset: 0; height: 100%; overflow: hidden; background: var(--matte); }
 
-    #message { margin-bottom: 1rem; color: var(--muted); font-size: .9rem; }
-
-    #albums, #photos { display: grid; padding: 0; list-style: none; }
-    #albums:empty, #photos:empty { display: none; }
-    #albums {
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(8rem, 25vw, 13rem)), 1fr));
-      gap: clamp(1rem, 3.5vw, 2rem);
-      margin: 0 0 clamp(1rem, 3vw, 1.75rem);
+    .bottom-bar {
+      display: grid;
+      grid-template-columns: 48px minmax(0, 1fr) 48px;
+      align-items: center;
+      gap: .55rem;
+      min-height: 48px;
     }
-
-    .album, .photo { display: block; width: 100%; color: inherit; text-align: left; }
-    .album { padding: 0; background: transparent; }
-    .album-cover {
-      position: relative;
-      display: block;
-      aspect-ratio: 1.12;
-      isolation: isolate;
+    #folder-bar {
+      position: fixed;
+      z-index: 2;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      max-width: 72rem;
+      margin: auto;
+      padding: .8rem var(--gutter) var(--bottom);
+      text-align: center;
+      background: linear-gradient(to bottom, rgb(255 255 255 / 0%), #fff 28%);
     }
-    .album-cover img {
-      position: absolute;
-      display: block;
-      width: 84%;
-      height: 88%;
-      border-radius: clamp(.5rem, 2vw, 1.05rem);
-      object-fit: cover;
-      background: #deddd7;
-    }
-    .album-cover img:first-child { top: 0; left: 0; }
-    .album-cover img:nth-child(2) { right: 0; bottom: 0; }
-    .album:hover .album-label { text-decoration: underline; text-underline-offset: .18em; }
-    .album-cover img:only-child { inset: 0; width: 100%; height: 100%; }
-    .album-cover--empty {
+    .folder-title, #dots { grid-column: 2; min-width: 0; }
+    #album-name { overflow-wrap: anywhere; font-size: clamp(1.05rem, 4vw, 1.35rem); font-weight: 550; }
+    #photo-count { color: var(--muted); font-size: .92rem; }
+    .close {
+      grid-column: 3;
       display: grid;
       place-items: center;
-      border-radius: clamp(.5rem, 2vw, 1.05rem);
-      color: var(--muted);
-      background: #e8e6e0;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--matte);
+      font-size: 1.45rem;
+      font-weight: 350;
+      line-height: 1;
     }
-    .album-cover--empty .nav-icon { transform: scale(1.5); }
-    .album-label { display: block; margin-top: .55rem; font-size: .95rem; font-weight: 600; overflow-wrap: anywhere; }
-
-    #photos {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      grid-auto-rows: 1fr;
-      gap: clamp(.3rem, 1.15vw, .7rem);
-      margin: 0;
-    }
-    #photos > li { position: relative; min-width: 0; aspect-ratio: 1 / 1.03; }
-    #photos > li:nth-child(10n + 5), #photos > li:nth-child(10n + 6) {
-      grid-column: span 2;
-      aspect-ratio: auto;
-    }
-    .photo { position: absolute; inset: 0; height: 100%; padding: 0; overflow: hidden; border-radius: clamp(.55rem, 2vw, 1.1rem); background: #deddd7; }
-    .photo img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transition: opacity .18s ease;
-    }
-
-    @media (hover: hover) { .photo:hover img { opacity: .86; } }
-    @media (prefers-reduced-motion: reduce) { .photo img { transition: none; } }
+    .close:hover { background: #e5e3df; }
 
     body:has(dialog[open]) { overflow: hidden; }
     dialog {
@@ -247,168 +159,401 @@
       max-width: none;
       max-height: none;
       margin: 0;
-      border: 0;
       padding: 0;
-      background: #0b0b0b;
+      overflow: hidden;
+      border: 0;
       color: inherit;
+      background: #fff;
     }
-
     #viewer-content {
       display: grid;
-      grid-template-rows: auto minmax(0, 1fr) auto;
+      grid-template-rows: minmax(0, 1fr) auto;
+      gap: .7rem;
       width: 100%;
       height: 100%;
-      background: #0b0b0b;
-      color: #f4f3ef;
+      max-width: 72rem;
+      margin: auto;
+      padding: max(.8rem, env(safe-area-inset-top)) var(--gutter) var(--bottom);
     }
-
-    #viewer-content .glass {
-      --glass-base: #262626;
-      --glass-tint: rgb(32 32 32 / 73%);
-      --glass-shine: rgb(255 255 255 / 21%);
-      --glass-shade: rgb(0 0 0 / 34%);
-      --glass-edge: rgb(255 255 255 / 27%);
-      --glass-hover: rgb(255 255 255 / 14%);
-    }
-    .viewer-bar, .viewer-controls { display: flex; align-items: center; gap: .4rem; padding: .25rem; }
-    .viewer-bar {
-      justify-self: end;
-      max-width: calc(100% - 2 * var(--gutter));
+    #stage {
+      position: relative;
+      display: grid;
+      place-items: center;
       min-width: 0;
-      margin: max(.7rem, env(safe-area-inset-top)) var(--gutter) .5rem;
+      min-height: 0;
+      overflow: hidden;
+      border-radius: var(--radius);
+      background: var(--matte);
+      touch-action: none;
     }
-    .viewer-controls {
-      justify-self: center;
-      margin: .5rem 0 max(.7rem, env(safe-area-inset-bottom));
+    #full-image {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      user-select: none;
+      -webkit-user-drag: none;
+      cursor: zoom-in;
     }
-    #caption { min-width: 0; padding-inline-start: .75rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .85rem; }
-    #counter { min-width: 5ch; text-align: center; font-size: .85rem; color: #e0dfdb; font-variant-numeric: tabular-nums; }
-    #viewer button:disabled { opacity: .45; cursor: default; }
-    #stage { display: grid; place-items: center; min-width: 0; overflow: hidden; touch-action: pinch-zoom; }
-    #full-image { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; user-select: none; }
+    #full-image.is-zoomed { cursor: grab; }
+    #dots {
+      display: flex;
+      align-items: center;
+      justify-content: safe center;
+      overflow: auto hidden;
+      scrollbar-width: none;
+    }
+    .dot { display: grid; flex: 0 0 24px; place-items: center; height: 44px; border-radius: 8px; }
+    .dot::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #c1bfba; }
+    .dot[aria-current="true"]::before { width: 9px; height: 9px; background: #43413c; }
   </style>
 </head>
 <body data-source="local">
-  <header class="gallery-nav">
-    <button id="back" class="glass-button glass" type="button" aria-label="Back" hidden>
-      <span class="nav-icon nav-icon--back" aria-hidden="true"></span>
-    </button>
-    <div class="nav-title glass">
-      <h1 id="album-name" tabindex="-1">e-gallery</h1>
-      <p id="photo-count" hidden></p>
-    </div>
-  </header>
   <main>
     <p id="message" role="status" hidden></p>
-    <section id="gallery" aria-labelledby="album-name" hidden>
-      <ul id="albums" aria-label="Subfolders"></ul>
+    <section id="gallery" aria-label="Gallery" hidden>
+      <div id="carousel">
+        <ul id="albums" aria-label="Albums"></ul>
+        <button id="album-prev" class="carousel-control" type="button" aria-label="Previous album" hidden>&#8249;</button>
+        <button id="album-next" class="carousel-control" type="button" aria-label="Next album" hidden>&#8250;</button>
+      </div>
       <ul id="photos" aria-label="Photos"></ul>
     </section>
   </main>
-  <dialog id="viewer" aria-label="Photo viewer">
+  <footer id="folder-bar" class="bottom-bar" hidden>
+    <div class="folder-title">
+      <h1 id="album-name" tabindex="-1"></h1>
+      <p id="photo-count"></p>
+    </div>
+    <button id="close-folder" class="close" type="button" aria-label="Close folder and return to albums">&#215;</button>
+  </footer>
+  <dialog id="viewer" aria-label="Fullscreen photo viewer" aria-describedby="viewer-help">
     <div id="viewer-content">
-      <div class="viewer-bar glass">
-        <p id="caption" aria-live="polite"></p>
-        <button id="close" class="glass-button" type="button" aria-label="Close photo viewer" autofocus>&#215;</button>
+      <p id="viewer-help" class="sr-only">Swipe or use the arrow keys to change photos. Use plus and minus to zoom the photo, or 0 to reset.</p>
+      <div id="stage"><img id="full-image" alt="" draggable="false"></div>
+      <div class="bottom-bar">
+        <div id="dots" role="group" aria-label="Select a photo"></div>
+        <button id="close-photo" class="close" type="button" aria-label="Close photo viewer" autofocus>&#215;</button>
       </div>
-      <div id="stage">
-        <img id="full-image" alt="" draggable="false">
-      </div>
-      <div class="viewer-controls glass">
-        <button id="previous" class="glass-button" type="button" aria-label="Previous photo">&#8592;</button>
-        <p id="counter" aria-live="polite"></p>
-        <button id="next" class="glass-button" type="button" aria-label="Next photo">&#8594;</button>
-      </div>
+      <p id="photo-status" class="sr-only" aria-live="polite"></p>
     </div>
   </dialog>
-
-  <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
-    <defs>
-      <filter id="glass-pill-optics" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-        <feImage id="glass-pill-map" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map" />
-        <feDisplacementMap in="SourceGraphic" in2="map" scale="14" xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-      <filter id="glass-button-optics" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-        <feImage id="glass-button-map" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map" />
-        <feDisplacementMap in="SourceGraphic" in2="map" scale="10" xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-    </defs>
-  </svg>
-
   <script>
     const byId = id => document.getElementById(id);
     const message = byId('message');
     const gallery = byId('gallery');
+    const albums = byId('albums');
     const heading = byId('album-name');
     const viewer = byId('viewer');
-    const viewerContent = byId('viewer-content');
     const stage = byId('stage');
     const fullImage = byId('full-image');
-    const previous = byId('previous');
-    const next = byId('next');
+    const dots = byId('dots');
     const order = new Intl.Collator(undefined, { numeric: true });
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const pointers = new Map();
     let photos = [];
     let albumPath = [];
     let activePhoto = 0;
-    let swipeStart;
-    let slideAnimation;
-    let wasFullscreen = false;
+    let rootScroll = 0;
+    let openedPhoto;
     let folderAnimation;
-    let titleAnimation;
+    let slideAnimation;
+    let dragStart;
+    let lastTap;
+    let zoom = 1;
+    let panX = 0;
+    let panY = 0;
 
-    function makeLensMap(width, height) {
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const context = canvas.getContext('2d');
-      const map = context.createImageData(width, height);
-      const radius = height / 2;
-      const edgeWidth = radius * 0.48;
+    function makeButton(label, className, action) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = className;
+      button.textContent = label;
+      button.addEventListener('click', action);
+      return button;
+    }
 
-      for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-          const centerX = Math.max(radius, Math.min(width - radius, x + 0.5));
-          const dx = x + 0.5 - centerX;
-          const dy = y + 0.5 - radius;
-          const distance = Math.hypot(dx, dy);
-          const depth = radius - distance;
-          const strength = depth >= 0 && depth < edgeWidth
-            ? Math.sin(Math.PI * depth / edgeWidth) * 122 / distance
-            : 0;
-          const offset = (y * width + x) * 4;
-          map.data[offset] = 128 - dx * strength;
-          map.data[offset + 1] = 128 - dy * strength;
-          map.data[offset + 2] = 128;
-          map.data[offset + 3] = 255;
+    function listItem(button) {
+      const item = document.createElement('li');
+      item.append(button);
+      return item;
+    }
+
+    const byName = (first, second) => order.compare(first.name, second.name);
+
+    function sortedChildren(album) {
+      return [...album.children.values()].sort(byName);
+    }
+
+    function albumCover(album) {
+      const ownPhoto = [...album.photos].sort(byName)[0];
+      if (ownPhoto) return ownPhoto;
+      for (const child of sortedChildren(album)) {
+        const photo = albumCover(child);
+        if (photo) return photo;
+      }
+    }
+
+    function thumbnail(url) {
+      const image = document.createElement('img');
+      image.alt = '';
+      image.loading = 'lazy';
+      image.draggable = false;
+      image.src = url;
+      return image;
+    }
+
+    function albumCard(child, path) {
+      const button = makeButton('', 'album', () => {
+        if (path.length === 1) rootScroll = albums.scrollLeft;
+        showAlbum([...path, child], true, 1);
+      });
+      const cover = document.createElement('span');
+      cover.className = 'album-cover';
+      const photo = albumCover(child);
+      if (photo) cover.append(thumbnail(photo.url));
+      const label = document.createElement('span');
+      label.className = 'album-label';
+      label.textContent = child.name;
+      button.append(cover, label);
+      return listItem(button);
+    }
+
+    function closestAlbum() {
+      const cards = [...albums.children];
+      const first = cards[0]?.offsetLeft ?? 0;
+      const offsets = cards.map(card => card.offsetLeft - first);
+      let index = 0;
+      for (let next = 1; next < offsets.length; next++) {
+        if (Math.abs(offsets[next] - albums.scrollLeft) < Math.abs(offsets[index] - albums.scrollLeft)) index = next;
+      }
+      return { index, offsets };
+    }
+
+    function updateCarouselControls() {
+      const { index, offsets } = closestAlbum();
+      const isRoot = albumPath.length === 1;
+      byId('album-prev').hidden = !isRoot || index === 0;
+      byId('album-next').hidden = !isRoot || index >= offsets.length - 1;
+    }
+
+    function moveAlbum(direction) {
+      const { index, offsets } = closestAlbum();
+      const target = index + direction;
+      if (offsets[target] === undefined) return;
+      albums.children[target].querySelector('button').focus({ preventScroll: true });
+      albums.scrollTo({ left: offsets[target], behavior: reduceMotion.matches ? 'instant' : 'smooth' });
+    }
+
+    function showAlbum(path, focus = true, direction = 0) {
+      albumPath = path;
+      const album = path.at(-1);
+      const isRoot = path.length === 1;
+      const children = sortedChildren(album);
+      photos = [...album.photos].sort(byName);
+      gallery.dataset.view = isRoot ? 'root' : 'folder';
+      document.title = album.name;
+      heading.textContent = album.name;
+      byId('photo-count').textContent = photos.length + (photos.length === 1 ? ' photo' : ' photos');
+      byId('folder-bar').hidden = isRoot;
+
+      albums.replaceChildren(...children.map(child => albumCard(child, path)));
+      byId('photos').replaceChildren(...photos.map(({ name, url }, index) => {
+        const button = makeButton('', 'photo', () => openPhoto(index, button));
+        button.setAttribute('aria-label', name);
+        button.append(thumbnail(url));
+        return listItem(button);
+      }));
+
+      message.textContent = 'This folder has no photos or subfolders yet.';
+      message.hidden = children.length > 0 || photos.length > 0;
+      gallery.hidden = false;
+      albums.scrollLeft = isRoot ? rootScroll : 0;
+      updateCarouselControls();
+      if (focus) {
+        const focusTarget = isRoot ? albums.children[closestAlbum().index]?.querySelector('button') : heading;
+        focusTarget?.focus({ preventScroll: true });
+      }
+      if (direction) {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        folderAnimation?.cancel();
+        if (!reduceMotion.matches) {
+          folderAnimation = gallery.animate(
+            [{ opacity: 0, transform: 'translateX(' + (direction * 20) + 'px)' }, { opacity: 1, transform: 'none' }],
+            { duration: 210, easing: 'cubic-bezier(.2, .75, .25, 1)' }
+          );
         }
       }
-
-      context.putImageData(map, 0, 0);
-      return canvas.toDataURL();
     }
 
-    function enableGlassOptics() {
-      if (!window.CSS?.supports('backdrop-filter', 'url("#glass-pill-optics")')) return;
-      if (window.CSS.supports('-webkit-touch-callout', 'none')) return;
-      try {
-        byId('glass-pill-map').setAttribute('href', makeLensMap(240, 56));
-        byId('glass-button-map').setAttribute('href', makeLensMap(54, 54));
-        document.documentElement.classList.add('glass-optics');
-      } catch {
-        // Keep the CSS glass treatment if the browser blocks the canvas maps.
+    function openPhoto(index, trigger) {
+      openedPhoto = trigger;
+      dots.replaceChildren(...photos.map(({ name }, position) => {
+        const dot = makeButton('', 'dot', () => showPhoto(position, true));
+        dot.setAttribute('aria-label', 'Photo ' + (position + 1) + ': ' + name);
+        return dot;
+      }));
+      dots.hidden = photos.length < 2;
+      viewer.showModal();
+      showPhoto(index);
+    }
+
+    function showPhoto(index, animate = false) {
+      if (index < 0 || index >= photos.length) return;
+      const direction = Math.sign(index - activePhoto);
+      activePhoto = index;
+      const { name, url } = photos[index];
+      slideAnimation?.cancel();
+      resetZoom();
+      fullImage.src = url;
+      fullImage.alt = name;
+      byId('photo-status').textContent = (index + 1) + ' of ' + photos.length + '. ' + name;
+
+      const selected = dots.children[index];
+      dots.querySelector('[aria-current="true"]')?.removeAttribute('aria-current');
+      selected.setAttribute('aria-current', 'true');
+      dots.scrollLeft = selected.offsetLeft - dots.firstElementChild.offsetLeft + (selected.offsetWidth - dots.clientWidth) / 2;
+
+      if (animate && direction && !reduceMotion.matches) {
+        slideAnimation = fullImage.animate(
+          [{ transform: 'translateX(' + (direction * 9) + '%)', opacity: 0.5 }, { transform: 'none', opacity: 1 }],
+          { duration: 180, easing: 'ease-out' }
+        );
       }
     }
 
-    function animateFolder(direction) {
-      folderAnimation?.cancel();
-      titleAnimation?.cancel();
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const start = { opacity: 0, transform: 'translateX(' + (direction * 22) + 'px)' };
-      const end = { opacity: 1, transform: 'none' };
-      const timing = { duration: 220, easing: 'cubic-bezier(.2, .75, .25, 1)' };
-      folderAnimation = gallery.animate([start, end], timing);
-      titleAnimation = heading.animate([{ opacity: 0.35 }, { opacity: 1 }], timing);
+    function paintZoom() {
+      const fit = Math.min(stage.clientWidth / fullImage.naturalWidth, stage.clientHeight / fullImage.naturalHeight);
+      const limitX = Math.max(0, (fullImage.naturalWidth * fit * zoom - stage.clientWidth) / 2) || 0;
+      const limitY = Math.max(0, (fullImage.naturalHeight * fit * zoom - stage.clientHeight) / 2) || 0;
+      panX = Math.max(-limitX, Math.min(limitX, panX));
+      panY = Math.max(-limitY, Math.min(limitY, panY));
+      fullImage.style.transform = zoom === 1 ? '' : 'translate(' + panX + 'px, ' + panY + 'px) scale(' + zoom + ')';
+      fullImage.classList.toggle('is-zoomed', zoom > 1);
     }
+
+    function resetZoom() {
+      zoom = 1;
+      panX = 0;
+      panY = 0;
+      lastTap = undefined;
+      paintZoom();
+    }
+
+    function zoomAt(scale, from, to = from) {
+      if (!fullImage.naturalWidth) return;
+      slideAnimation?.cancel();
+      const next = Math.max(1, Math.min(4, scale));
+      const box = stage.getBoundingClientRect();
+      const centerX = box.left + box.width / 2;
+      const centerY = box.top + box.height / 2;
+      panX = to.x - centerX - (from.x - centerX - panX) * next / zoom;
+      panY = to.y - centerY - (from.y - centerY - panY) * next / zoom;
+      zoom = next;
+      paintZoom();
+    }
+
+    const pointerPoint = event => ({ x: event.clientX, y: event.clientY });
+    const separation = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
+    const midpoint = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+
+    stage.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || pointers.size >= 2) return;
+      const point = pointerPoint(event);
+      dragStart = pointers.size === 0 ? { ...point, canSwipe: zoom === 1 } : undefined;
+      pointers.set(event.pointerId, point);
+      stage.setPointerCapture(event.pointerId);
+    });
+
+    stage.addEventListener('pointermove', event => {
+      const previous = pointers.get(event.pointerId);
+      if (!previous) return;
+      const point = pointerPoint(event);
+      pointers.set(event.pointerId, point);
+      if (pointers.size === 2) {
+        const other = [...pointers.entries()].find(([id]) => id !== event.pointerId)[1];
+        const distance = separation(previous, other);
+        if (distance > 0) zoomAt(zoom * separation(point, other) / distance, midpoint(previous, other), midpoint(point, other));
+      } else if (zoom > 1) {
+        panX += point.x - previous.x;
+        panY += point.y - previous.y;
+        paintZoom();
+      }
+    });
+
+    stage.addEventListener('pointerup', event => {
+      if (!pointers.delete(event.pointerId) || !dragStart) return;
+      const start = dragStart;
+      dragStart = undefined;
+      const point = pointerPoint(event);
+      const dx = point.x - start.x;
+      const dy = point.y - start.y;
+      if (start.canSwipe && Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+        showPhoto(activePhoto + (dx < 0 ? 1 : -1), true);
+      } else if (event.pointerType === 'touch' && separation(start, point) < 12) {
+        const time = performance.now();
+        if (lastTap && time - lastTap.time < 330 && separation(lastTap, point) < 28) {
+          zoomAt(zoom > 1 ? 1 : 2.5, point);
+          lastTap = undefined;
+        } else {
+          lastTap = { ...point, time };
+        }
+      }
+    });
+
+    stage.addEventListener('lostpointercapture', event => {
+      if (pointers.delete(event.pointerId)) dragStart = undefined;
+    });
+    stage.addEventListener('dblclick', event => {
+      if (event.sourceCapabilities?.firesTouchEvents) return;
+      zoomAt(zoom > 1 ? 1 : 2.5, pointerPoint(event));
+    });
+    window.addEventListener('resize', paintZoom);
+    fullImage.addEventListener('load', paintZoom);
+
+    albums.addEventListener('scroll', updateCarouselControls, { passive: true });
+    albums.addEventListener('keydown', event => {
+      if (albumPath.length !== 1 || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      event.preventDefault();
+      moveAlbum(event.key === 'ArrowLeft' ? -1 : 1);
+    });
+    byId('album-prev').addEventListener('click', () => moveAlbum(-1));
+    byId('album-next').addEventListener('click', () => moveAlbum(1));
+    byId('close-folder').addEventListener('click', () => showAlbum(albumPath.slice(0, 1), true, -1));
+    byId('close-photo').addEventListener('click', () => viewer.close());
+    viewer.addEventListener('close', () => {
+      pointers.clear();
+      dragStart = undefined;
+      resetZoom();
+      openedPhoto?.focus({ preventScroll: true });
+    });
+
+    document.addEventListener('touchmove', event => {
+      if (event.touches.length > 1) event.preventDefault();
+    }, { passive: false });
+    for (const type of ['gesturestart', 'gesturechange']) {
+      document.addEventListener(type, event => event.preventDefault(), { passive: false });
+    }
+    document.addEventListener('wheel', event => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      if (viewer.open && stage.contains(event.target)) zoomAt(zoom * Math.exp(-event.deltaY * 0.012), pointerPoint(event));
+    }, { passive: false });
+    document.addEventListener('keydown', event => {
+      if ((event.ctrlKey || event.metaKey) && ['+', '=', '-', '0'].includes(event.key)) event.preventDefault();
+      if (!viewer.open || event.altKey) return;
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        showPhoto(activePhoto + (event.key === 'ArrowLeft' ? -1 : 1), true);
+      } else if (['+', '=', '-', '0'].includes(event.key)) {
+        event.preventDefault();
+        const box = stage.getBoundingClientRect();
+        const center = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+        zoomAt(event.key === '0' ? 1 : zoom * (event.key === '-' ? 0.8 : 1.25), center);
+      }
+    });
 
     function showSamples(rootName = 'Albums') {
       const scenes = [
@@ -449,114 +594,11 @@
         });
         return { name, url: canvas.toDataURL('image/jpeg', 0.86) };
       });
-      const sampleAlbum = { name: 'Landscape studies', children: [], photos: samples };
-      showAlbum([{ name: rootName, children: [sampleAlbum], photos: [] }], false);
-    }
-
-    function makeButton(label, className, action) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = className;
-      button.textContent = label;
-      button.addEventListener('click', action);
-      return button;
-    }
-
-    function listItem(button) {
-      const item = document.createElement('li');
-      item.append(button);
-      return item;
-    }
-
-    function byName(a, b) {
-      return order.compare(a.name, b.name);
-    }
-
-    function sortedChildren(album) {
-      return [...album.children.values()].sort(byName);
-    }
-
-    function coverPhotos(album, limit = 2) {
-      const selected = [...album.photos].sort(byName).slice(0, limit);
-      for (const child of sortedChildren(album)) {
-        if (selected.length >= limit) break;
-        selected.push(...coverPhotos(child, limit - selected.length));
-      }
-      return selected;
-    }
-
-    function albumCard(child, path) {
-      const button = makeButton('', 'album', () => showAlbum([...path, child], true, 1));
-      const cover = document.createElement('span');
-      cover.className = 'album-cover';
-      const previews = coverPhotos(child);
-      for (const photo of previews) {
-        const image = document.createElement('img');
-        image.alt = '';
-        image.loading = 'lazy';
-        image.src = photo.url;
-        cover.append(image);
-      }
-      if (!previews.length) {
-        cover.classList.add('album-cover--empty');
-        const icon = document.createElement('span');
-        icon.className = 'nav-icon nav-icon--folder';
-        icon.setAttribute('aria-hidden', 'true');
-        cover.append(icon);
-      }
-      const label = document.createElement('span');
-      label.className = 'album-label';
-      label.textContent = child.name;
-      button.append(cover, label);
-      return listItem(button);
-    }
-
-    function showAlbum(path, focusHeading = true, direction = 0) {
-      albumPath = path;
-      const album = path.at(-1);
-      const parent = path.at(-2);
-      const children = sortedChildren(album);
-      heading.textContent = album.name;
-      heading.title = album.name;
-      document.title = album.name;
-      const back = byId('back');
-      back.hidden = !parent;
-      if (parent) {
-        const backLabel = 'Back to ' + parent.name;
-        back.setAttribute('aria-label', backLabel);
-        back.title = backLabel;
-      }
-
-      const count = album.photos.length;
-      const photoCount = byId('photo-count');
-      photoCount.textContent = count + (count === 1 ? ' photo' : ' photos');
-      photoCount.hidden = !count;
-
-      byId('albums').replaceChildren(...children.map(child => albumCard(child, path)));
-      photos = [...album.photos].sort(byName);
-      byId('photos').replaceChildren(...photos.map(({ name, url }, index) => {
-        const button = makeButton('', 'photo', () => {
-          showPhoto(index);
-          viewer.showModal();
-          if (!document.fullscreenElement) viewerContent.requestFullscreen?.().catch(() => {});
-        });
-        const image = document.createElement('img');
-        image.alt = '';
-        image.loading = 'lazy';
-        image.src = url;
-        button.setAttribute('aria-label', name);
-        button.append(image);
-        return listItem(button);
-      }));
-
-      message.textContent = 'This folder has no photos or subfolders yet.';
-      message.hidden = count > 0 || children.length > 0;
-      gallery.hidden = false;
-      if (focusHeading) heading.focus({ preventScroll: true });
-      if (direction) {
-        window.scrollTo({ top: 0, behavior: 'instant' });
-        animateFolder(direction);
-      }
+      const albums = [
+        { name: 'Landscape studies', children: [], photos: samples.slice(0, 3) },
+        { name: 'After dusk', children: [], photos: samples.slice(3) },
+      ];
+      showAlbum([{ name: rootName, children: albums, photos: [] }], false);
     }
 
     async function loadGallery() {
@@ -590,71 +632,6 @@
       }
     }
 
-    function showPhoto(index, animate = false) {
-      if (index < 0 || index >= photos.length) return;
-      const direction = Math.sign(index - activePhoto);
-      activePhoto = index;
-      const { name, url } = photos[index];
-      fullImage.src = url;
-      fullImage.alt = name;
-      byId('caption').textContent = name;
-      byId('counter').textContent = `${index + 1} / ${photos.length}`;
-      previous.disabled = index === 0;
-      next.disabled = index === photos.length - 1;
-      slideAnimation?.cancel();
-      if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        slideAnimation = fullImage.animate(
-          [{ transform: `translateX(${direction * 9}%)`, opacity: 0.45 }, { transform: 'none', opacity: 1 }],
-          { duration: 200, easing: 'ease-out' }
-        );
-      }
-    }
-
-    byId('back').addEventListener('click', () => {
-      if (albumPath.length > 1) showAlbum(albumPath.slice(0, -1), true, -1);
-    });
-
-    function movePhoto(offset) {
-      showPhoto(activePhoto + offset, true);
-    }
-
-    previous.addEventListener('click', () => movePhoto(-1));
-    next.addEventListener('click', () => movePhoto(1));
-    byId('close').addEventListener('click', () => viewer.close());
-    viewer.addEventListener('close', () => {
-      swipeStart = undefined;
-      fullscreenChanged();
-    });
-
-    function fullscreenChanged() {
-      const isFullscreen = document.fullscreenElement === viewerContent;
-      if (isFullscreen && !viewer.open) document.exitFullscreen().catch(() => {});
-      if (!isFullscreen && wasFullscreen && viewer.open) viewer.close();
-      wasFullscreen = isFullscreen;
-    }
-
-    document.addEventListener('fullscreenchange', fullscreenChanged);
-    viewer.addEventListener('keydown', event => {
-      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-      event.preventDefault();
-      movePhoto(event.key === 'ArrowLeft' ? -1 : 1);
-    });
-    stage.addEventListener('pointerdown', event => {
-      if (!event.isPrimary || event.button !== 0) return;
-      swipeStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
-      stage.setPointerCapture(event.pointerId);
-    });
-    stage.addEventListener('pointerup', event => {
-      if (swipeStart?.id !== event.pointerId) return;
-      const distanceX = event.clientX - swipeStart.x;
-      const distanceY = event.clientY - swipeStart.y;
-      swipeStart = undefined;
-      if (Math.abs(distanceX) >= 45 && Math.abs(distanceX) > Math.abs(distanceY) * 1.25) {
-        movePhoto(distanceX < 0 ? 1 : -1);
-      }
-    });
-    stage.addEventListener('lostpointercapture', () => { swipeStart = undefined; });
-    enableGlassOptics();
     if (document.body.dataset.source === 'server' || /^https?:$/.test(location.protocol)) loadGallery();
     else showSamples();
   </script>
