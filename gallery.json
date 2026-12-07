@@ -1,0 +1,16 @@
+{
+  "name": "images",
+  "children": [
+    {
+      "name": "test 1",
+      "children": [],
+      "photos": []
+    },
+    {
+      "name": "test 2",
+      "children": [],
+      "photos": []
+    }
+  ],
+  "photos": []
+}
