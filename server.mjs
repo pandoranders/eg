@@ -23,6 +23,13 @@ const root = await realpath(images);
 
 const page = (await readFile(new URL('./index.html', import.meta.url), 'utf8'))
   .replace('data-source="local"', 'data-source="server"');
+const appAssets = new Map([
+  ['/manifest.webmanifest', 'application/manifest+json; charset=utf-8'],
+  ['/sw.js', 'text/javascript; charset=utf-8'],
+  ['/app-icon.png', 'image/png'],
+  ['/app-icon-192.png', 'image/png'],
+  ['/app-icon-512.png', 'image/png'],
+]);
 
 async function scanAlbum(folders = [], staticPaths = false) {
   const album = { name: folders.at(-1) ?? basename(images), children: [], photos: [] };
@@ -85,9 +92,10 @@ const server = createServer(async (request, response) => {
     if (url.pathname === '/' || url.pathname === '/index.html' || url.pathname === '/gallery.html') {
       return send(200, 'text/html; charset=utf-8', page);
     }
-    if (url.pathname === '/app-icon.png') {
-      const icon = await readFile(new URL('./app-icon.png', import.meta.url));
-      return send(200, 'image/png', icon);
+    const assetType = appAssets.get(url.pathname);
+    if (assetType) {
+      const asset = await readFile(new URL('.' + url.pathname, import.meta.url));
+      return send(200, assetType, asset);
     }
     if (url.pathname === '/api/gallery') {
       return send(200, 'application/json; charset=utf-8', JSON.stringify(await scanAlbum()));

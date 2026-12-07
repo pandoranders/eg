@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#121214">
+  <meta name="apple-mobile-web-app-title" content="e-gallery">
+  <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="180x180" href="./app-icon.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./app-icon.png">
   <title>e-gallery</title>
@@ -13,10 +15,9 @@
       font: 100%/1.4 system-ui, sans-serif;
       --page: #121214;
       --matte: #1c1c1f;
-      --text: #f2f2f5;
       --muted: #8e8e93;
       --accent: #d4a28b;
-      color: var(--text);
+      color: var(--accent);
       background: var(--page);
       --gutter: max(clamp(.875rem, 3vw, 2rem), env(safe-area-inset-left), env(safe-area-inset-right));
       --bottom: max(.95rem, env(safe-area-inset-bottom));
@@ -32,6 +33,7 @@
     button, #album-name, #viewer { -webkit-tap-highlight-color: transparent; }
     button:focus, #album-name:focus, #viewer:focus { outline: none; }
     h1, p { margin: 0; }
+    h1 { font-weight: 400; }
     ul { margin: 0; padding: 0; list-style: none; }
 
     .sr-only {
@@ -45,7 +47,7 @@
     }
 
     #gallery { max-width: 72rem; margin: auto; padding: var(--top) var(--gutter) calc(5rem + var(--bottom)); }
-    #message { max-width: 72rem; margin: var(--top) auto 0; padding-inline: var(--gutter); color: var(--muted); }
+    #message { max-width: 72rem; margin: var(--top) auto 0; padding-inline: var(--gutter); }
     #message:not([hidden]) + #gallery { padding-top: 1rem; }
     #carousel { position: relative; }
     #albums {
@@ -63,7 +65,8 @@
       overflow: hidden;
       aspect-ratio: 4 / 3;
       border-radius: var(--radius);
-      background: var(--matte);
+      border-bottom: 3px solid var(--accent);
+      background: var(--accent);
     }
     .album-cover img, .photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .album-cover img { grid-area: 1 / 1; }
@@ -71,7 +74,7 @@
       content: '';
       width: 2.25rem;
       height: 1.6rem;
-      border: 1px solid var(--muted);
+      border: 1px solid var(--page);
       border-radius: .4rem;
     }
     .album-label { display: block; margin-top: .65rem; overflow-wrap: anywhere; }
@@ -101,31 +104,20 @@
       scroll-snap-align: center;
     }
     #gallery[data-view="root"] .album-cover { height: max(12rem, calc(100dvh - var(--top) - var(--bottom) - 4.25rem)); aspect-ratio: auto; }
-    #gallery[data-view="root"] .album-label { margin-top: .85rem; font-size: clamp(1.05rem, 4vw, 1.35rem); font-weight: 550; }
+    #gallery[data-view="root"] .album-label { margin-top: .85rem; font-size: clamp(1.05rem, 4vw, 1.35rem); }
     #gallery[data-view="root"] #photos { margin: .9rem var(--gutter) 0; }
 
-    .carousel-control {
-      display: none;
-      position: absolute;
-      top: 44%;
-      z-index: 1;
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      background: var(--matte);
-      box-shadow: 0 2px 12px rgb(0 0 0 / 30%);
-      font-size: 1.4rem;
+    #gallery[data-view="root"] #albums.is-dragging {
+      scroll-snap-type: none;
+      user-select: none;
+      cursor: grabbing;
     }
-    #album-prev { left: var(--gutter); }
-    #album-next { right: var(--gutter); }
-    @media (any-pointer: fine) {
-      #gallery[data-view="root"] .carousel-control { display: block; }
-    }
+    #albums.is-dragging .album { cursor: grabbing; }
 
     #photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: clamp(.55rem, 3vw, 1.2rem); }
     #photos > li { position: relative; min-width: 0; aspect-ratio: 1.04; }
     #photos > li:nth-child(10n + 5), #photos > li:nth-child(10n + 6) { grid-column: span 2; aspect-ratio: auto; }
-    .photo { position: absolute; inset: 0; height: 100%; overflow: hidden; background: var(--matte); }
+    .photo { position: absolute; inset: 0; height: 100%; overflow: hidden; border-bottom: 3px solid var(--accent); background: var(--accent); }
 
     .bottom-bar {
       display: grid;
@@ -147,8 +139,8 @@
       background: linear-gradient(to bottom, transparent, var(--page) 28%);
     }
     .folder-title, #dots { grid-column: 2; min-width: 0; }
-    #album-name { overflow-wrap: anywhere; font-size: clamp(1.05rem, 4vw, 1.35rem); font-weight: 550; }
-    #photo-count { color: var(--muted); font-size: .92rem; }
+    #album-name { overflow-wrap: anywhere; font-size: clamp(1.05rem, 4vw, 1.35rem); }
+    #photo-count { font-size: .92rem; }
     .close {
       grid-column: 3;
       display: grid;
@@ -156,12 +148,10 @@
       width: 48px;
       height: 48px;
       border-radius: 50%;
-      background: var(--matte);
-      font-size: 1.45rem;
-      font-weight: 350;
-      line-height: 1;
+      background: var(--accent);
+      color: var(--page);
     }
-    .close:hover, .carousel-control:hover { background: var(--muted); color: var(--page); }
+    .close:hover { filter: brightness(1.08); }
 
     body:has(dialog[open]) { overflow: hidden; }
     dialog {
@@ -246,18 +236,38 @@
     <section id="gallery" aria-label="Gallery" hidden>
       <div id="carousel">
         <ul id="albums" aria-label="Albums"></ul>
-        <button id="album-prev" class="carousel-control" type="button" aria-label="Previous album" hidden>&#8249;</button>
-        <button id="album-next" class="carousel-control" type="button" aria-label="Next album" hidden>&#8250;</button>
       </div>
       <ul id="photos" aria-label="Photos"></ul>
     </section>
   </main>
+  <!-- Lucide X (Feather-derived), MIT License.
+  Copyright (c) 2013-present Cole Bemis
+  Permission is hereby granted, free of charge, to any person obtaining a copy of
+  this software and associated documentation files (the "Software"), to deal in
+  the Software without restriction, including without limitation the rights to
+  use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+  the Software, and to permit persons to whom the Software is furnished to do so,
+  subject to the following conditions:
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+  -->
   <footer id="folder-bar" class="bottom-bar" hidden>
     <div class="folder-title">
       <h1 id="album-name" tabindex="-1"></h1>
       <p id="photo-count"></p>
     </div>
-    <button id="close-folder" class="close" type="button" aria-label="Close folder and return to albums">&#215;</button>
+    <button id="close-folder" class="close" type="button" aria-label="Close folder and return to albums">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M18 6 6 18"></path><path d="m6 6 12 12"></path>
+      </svg>
+    </button>
   </footer>
   <dialog id="viewer" aria-label="Fullscreen photo viewer" aria-describedby="viewer-help">
     <div id="viewer-content">
@@ -265,7 +275,11 @@
       <div id="stage"><img id="full-image" alt="" draggable="false"></div>
       <div class="bottom-bar">
         <div id="dots" role="group" aria-label="Select a photo"></div>
-        <button id="close-photo" class="close" type="button" aria-label="Close photo viewer" autofocus>&#215;</button>
+        <button id="close-photo" class="close" type="button" aria-label="Close photo viewer" autofocus>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"></path><path d="m6 6 12 12"></path>
+          </svg>
+        </button>
       </div>
       <p id="photo-status" class="sr-only" aria-live="polite"></p>
     </div>
@@ -287,6 +301,8 @@
     let albumPath = [];
     let activePhoto = 0;
     let rootScroll = 0;
+    let albumDrag;
+    let ignoreAlbumClick = false;
     let openedPhoto;
     let folderAnimation;
     let slideAnimation;
@@ -363,13 +379,6 @@
       return { index, offsets };
     }
 
-    function updateCarouselControls() {
-      const { index, offsets } = closestAlbum();
-      const isRoot = albumPath.length === 1;
-      byId('album-prev').hidden = !isRoot || index === 0;
-      byId('album-next').hidden = !isRoot || index >= offsets.length - 1;
-    }
-
     function moveAlbum(direction) {
       const { index, offsets } = closestAlbum();
       const target = index + direction;
@@ -402,7 +411,6 @@
       message.hidden = children.length > 0 || photos.length > 0;
       gallery.hidden = false;
       albums.scrollLeft = isRoot ? rootScroll : 0;
-      updateCarouselControls();
       if (focus) {
         const focusTarget = isRoot ? albums.children[closestAlbum().index]?.querySelector('button') : heading;
         focusTarget?.focus({ preventScroll: true });
@@ -572,14 +580,50 @@
     window.addEventListener('resize', paintZoom);
     fullImage.addEventListener('load', paintZoom);
 
-    albums.addEventListener('scroll', updateCarouselControls, { passive: true });
+    albums.addEventListener('pointerdown', event => {
+      ignoreAlbumClick = false;
+      if (albumPath.length !== 1 || event.pointerType !== 'mouse' || event.button !== 0) return;
+      albumDrag = { id: event.pointerId, startX: event.clientX, left: albums.scrollLeft, moved: false };
+    });
+    albums.addEventListener('pointermove', event => {
+      if (albumDrag?.id !== event.pointerId) return;
+      const distance = event.clientX - albumDrag.startX;
+      if (!albumDrag.moved) {
+        if (Math.abs(distance) < 6) return;
+        albumDrag.moved = true;
+        albums.classList.add('is-dragging');
+        albums.setPointerCapture(event.pointerId);
+      }
+      albums.scrollLeft = albumDrag.left - distance;
+    });
+
+    function endAlbumDrag(event) {
+      if (albumDrag?.id !== event.pointerId) return;
+      const moved = albumDrag.moved;
+      albumDrag = undefined;
+      if (!moved) return;
+      ignoreAlbumClick = true;
+      const { index, offsets } = closestAlbum();
+      albums.classList.remove('is-dragging');
+      albums.scrollTo({ left: offsets[index], behavior: reduceMotion.matches ? 'instant' : 'smooth' });
+    }
+
+    albums.addEventListener('pointerup', endAlbumDrag);
+    albums.addEventListener('lostpointercapture', endAlbumDrag);
+    albums.addEventListener('pointerleave', event => {
+      if (!albumDrag?.moved) endAlbumDrag(event);
+    });
+    albums.addEventListener('click', event => {
+      if (!ignoreAlbumClick || event.detail === 0) return;
+      ignoreAlbumClick = false;
+      event.preventDefault();
+      event.stopPropagation();
+    }, true);
     albums.addEventListener('keydown', event => {
       if (albumPath.length !== 1 || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
       event.preventDefault();
       moveAlbum(event.key === 'ArrowLeft' ? -1 : 1);
     });
-    byId('album-prev').addEventListener('click', () => moveAlbum(-1));
-    byId('album-next').addEventListener('click', () => moveAlbum(1));
     byId('close-folder').addEventListener('click', () => showAlbum(albumPath.slice(0, 1), true, -1));
     byId('close-photo').addEventListener('click', () => viewer.close());
     viewer.addEventListener('close', () => {
@@ -693,6 +737,9 @@
 
     if (document.body.dataset.source === 'server' || /^https?:$/.test(location.protocol)) loadGallery();
     else showSamples();
+    if (window.isSecureContext && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Gallery offline mode is unavailable.', error));
+    }
   </script>
 </body>
 </html>
