@@ -85,6 +85,10 @@ const server = createServer(async (request, response) => {
     if (url.pathname === '/' || url.pathname === '/index.html' || url.pathname === '/gallery.html') {
       return send(200, 'text/html; charset=utf-8', page);
     }
+    if (url.pathname === '/app-icon.png') {
+      const icon = await readFile(new URL('./app-icon.png', import.meta.url));
+      return send(200, 'image/png', icon);
+    }
     if (url.pathname === '/api/gallery') {
       return send(200, 'application/json; charset=utf-8', JSON.stringify(await scanAlbum()));
     }
