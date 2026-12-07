@@ -217,10 +217,25 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      justify-self: center;
+      max-width: 100%;
+      overflow: hidden;
     }
     .dot { display: grid; flex: 0 0 15px; place-items: center; height: 44px; }
-    .dot::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
-    .dot[aria-current="true"]::before { width: 8px; height: 8px; background: var(--accent); }
+    .dot::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      transform: scale(.75);
+      transition: transform 180ms ease-out, background-color 180ms ease-out;
+    }
+    .dot[data-more="true"]::before { transform: scale(.55); }
+    .dot[aria-current="true"]::before { transform: scale(1); background: var(--accent); }
+    @media (prefers-reduced-motion: reduce) {
+      .dot::before { transition: none; }
+    }
   </style>
 </head>
 <body data-source="local">
@@ -273,6 +288,7 @@
     let openedPhoto;
     let folderAnimation;
     let slideAnimation;
+    let dotAnimations = [];
     let dragStart;
     let lastTap;
     let zoom = 1;
@@ -424,17 +440,7 @@
       fullImage.alt = name;
       byId('photo-status').textContent = (index + 1) + ' of ' + photos.length + '. ' + name;
 
-      const dotCount = dots.children.length;
-      const first = Math.max(0, Math.min(index - Math.floor(dotCount / 2), photos.length - dotCount));
-      const focusedDot = dots.contains(document.activeElement);
-      for (let slot = 0; slot < dotCount; slot++) {
-        const position = first + slot;
-        const dot = dots.children[slot];
-        dot.dataset.index = position;
-        dot.setAttribute('aria-label', 'Photo ' + (position + 1) + ': ' + photos[position].name);
-        dot.setAttribute('aria-current', position === index ? 'true' : 'false');
-      }
-      if (focusedDot) dots.children[index - first]?.focus({ preventScroll: true });
+      updateDots(index, animate);
 
       if (animate && direction && !reduceMotion.matches) {
         slideAnimation = fullImage.animate(
@@ -442,6 +448,37 @@
           { duration: 180, easing: 'ease-out' }
         );
       }
+    }
+
+    function updateDots(index, animate) {
+      const dotCount = dots.children.length;
+      const first = Math.max(0, Math.min(index - Math.floor(dotCount / 2), photos.length - dotCount));
+      const previousFirst = Number(dots.firstElementChild?.dataset.index ?? first);
+      const shift = Math.sign(first - previousFirst);
+      const focusedDot = dots.contains(document.activeElement);
+      for (const animation of dotAnimations) animation.cancel();
+      dotAnimations = [];
+
+      for (let slot = 0; slot < dotCount; slot++) {
+        const position = first + slot;
+        const dot = dots.children[slot];
+        dot.dataset.index = position;
+        dot.dataset.more = (slot === 0 && first > 0) ||
+          (slot === dotCount - 1 && position < photos.length - 1);
+        dot.setAttribute('aria-label', 'Photo ' + (position + 1) + ': ' + photos[position].name);
+        dot.setAttribute('aria-current', position === index ? 'true' : 'false');
+        if (animate && shift && !reduceMotion.matches) {
+          const entering = position < previousFirst || position >= previousFirst + dotCount;
+          dotAnimations.push(dot.animate(
+            [
+              { transform: 'translateX(' + (shift * dot.offsetWidth) + 'px)', opacity: entering ? 0 : 1 },
+              { transform: 'none', opacity: 1 },
+            ],
+            { duration: 180, easing: 'cubic-bezier(.2, .75, .25, 1)' }
+          ));
+        }
+      }
+      if (focusedDot) dots.children[index - first]?.focus({ preventScroll: true });
     }
 
     function paintZoom() {
