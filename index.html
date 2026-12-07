@@ -3,15 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#121214">
   <title>e-gallery</title>
   <style>
     :root {
-      color-scheme: light;
+      color-scheme: dark;
       font: 100%/1.4 system-ui, sans-serif;
-      color: #1b1b19;
-      background: #fff;
-      --muted: #696864;
-      --matte: #f0efec;
+      --page: #121214;
+      --matte: #1c1c1f;
+      --text: #f2f2f5;
+      --muted: #8e8e93;
+      --accent: #d4a28b;
+      color: var(--text);
+      background: var(--page);
       --gutter: max(clamp(.875rem, 3vw, 2rem), env(safe-area-inset-left), env(safe-area-inset-right));
       --bottom: max(.95rem, env(safe-area-inset-bottom));
       --top: max(clamp(2rem, 9dvh, 6rem), env(safe-area-inset-top));
@@ -23,7 +27,7 @@
     [hidden] { display: none !important; }
     body { margin: 0; }
     button { color: inherit; font: inherit; border: 0; padding: 0; background: transparent; cursor: pointer; }
-    button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
     h1, p { margin: 0; }
     ul { margin: 0; padding: 0; list-style: none; }
 
@@ -64,7 +68,7 @@
       content: '';
       width: 2.25rem;
       height: 1.6rem;
-      border: 1px solid #a9a7a0;
+      border: 1px solid var(--muted);
       border-radius: .4rem;
     }
     .album-label { display: block; margin-top: .65rem; overflow-wrap: anywhere; }
@@ -99,8 +103,8 @@
       width: 44px;
       height: 44px;
       border-radius: 50%;
-      background: rgb(255 255 255 / 90%);
-      box-shadow: 0 2px 12px rgb(0 0 0 / 14%);
+      background: var(--matte);
+      box-shadow: 0 2px 12px rgb(0 0 0 / 30%);
       font-size: 1.4rem;
     }
     #album-prev { left: var(--gutter); }
@@ -131,7 +135,7 @@
       margin: auto;
       padding: .8rem var(--gutter) var(--bottom);
       text-align: center;
-      background: linear-gradient(to bottom, rgb(255 255 255 / 0%), #fff 28%);
+      background: linear-gradient(to bottom, transparent, var(--page) 28%);
     }
     .folder-title, #dots { grid-column: 2; min-width: 0; }
     #album-name { overflow-wrap: anywhere; font-size: clamp(1.05rem, 4vw, 1.35rem); font-weight: 550; }
@@ -148,7 +152,7 @@
       font-weight: 350;
       line-height: 1;
     }
-    .close:hover { background: #e5e3df; }
+    .close:hover, .carousel-control:hover { background: var(--muted); color: var(--page); }
 
     body:has(dialog[open]) { overflow: hidden; }
     dialog {
@@ -163,7 +167,7 @@
       overflow: hidden;
       border: 0;
       color: inherit;
-      background: #fff;
+      background: var(--page);
     }
     #viewer-content {
       display: grid;
@@ -206,8 +210,8 @@
       scrollbar-width: none;
     }
     .dot { display: grid; flex: 0 0 24px; place-items: center; height: 44px; border-radius: 8px; }
-    .dot::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #c1bfba; }
-    .dot[aria-current="true"]::before { width: 9px; height: 9px; background: #43413c; }
+    .dot::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+    .dot[aria-current="true"]::before { width: 9px; height: 9px; background: var(--accent); }
   </style>
 </head>
 <body data-source="local">
