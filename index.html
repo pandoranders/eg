@@ -27,7 +27,8 @@
     [hidden] { display: none !important; }
     body { margin: 0; }
     button { color: inherit; font: inherit; border: 0; padding: 0; background: transparent; cursor: pointer; }
-    button:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+    button, #album-name, #viewer { -webkit-tap-highlight-color: transparent; }
+    button:focus, #album-name:focus, #viewer:focus { outline: none; }
     h1, p { margin: 0; }
     ul { margin: 0; padding: 0; list-style: none; }
 
@@ -75,22 +76,28 @@
 
     #gallery[data-view="root"] { max-width: 46rem; padding-inline: 0; padding-bottom: var(--bottom); }
     #gallery[data-view="root"] #albums {
-      --slide: min(79%, 35rem);
+      --peek: max(clamp(1.75rem, 11vw, 5.5rem), env(safe-area-inset-left), env(safe-area-inset-right));
       --gap: clamp(.8rem, 4vw, 1.35rem);
       display: flex;
       gap: var(--gap);
       overflow: auto hidden;
       overscroll-behavior-inline: contain;
-      padding: 0 var(--gutter) .25rem;
+      padding-bottom: .25rem;
       margin-bottom: 0;
-      scroll-padding-inline-start: var(--gutter);
       scroll-snap-type: x mandatory;
       scrollbar-width: none;
     }
     #gallery[data-view="root"] #albums:empty { display: none; }
-    #gallery[data-view="root"] #albums::-webkit-scrollbar, #dots::-webkit-scrollbar { display: none; }
-    #gallery[data-view="root"] #albums::after { content: ''; flex: 0 0 max(0px, calc(100% - var(--slide) - var(--gap))); }
-    #gallery[data-view="root"] #albums > li { flex: 0 0 var(--slide); min-width: 0; scroll-snap-align: start; }
+    #gallery[data-view="root"] #albums::-webkit-scrollbar { display: none; }
+    #gallery[data-view="root"] #albums::before, #gallery[data-view="root"] #albums::after {
+      content: '';
+      flex: 0 0 calc(var(--peek) - var(--gap));
+    }
+    #gallery[data-view="root"] #albums > li {
+      flex: 0 0 calc(100% - 2 * var(--peek));
+      min-width: 0;
+      scroll-snap-align: center;
+    }
     #gallery[data-view="root"] .album-cover { height: max(12rem, calc(100dvh - var(--top) - var(--bottom) - 4.25rem)); aspect-ratio: auto; }
     #gallery[data-view="root"] .album-label { margin-top: .85rem; font-size: clamp(1.05rem, 4vw, 1.35rem); font-weight: 550; }
     #gallery[data-view="root"] #photos { margin: .9rem var(--gutter) 0; }
@@ -160,6 +167,7 @@
       inset: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       max-width: none;
       max-height: none;
       margin: 0;
@@ -196,7 +204,10 @@
       display: block;
       width: 100%;
       height: 100%;
+      max-width: 100%;
+      max-height: 100%;
       object-fit: contain;
+      object-position: center;
       user-select: none;
       -webkit-user-drag: none;
       cursor: zoom-in;
@@ -205,13 +216,11 @@
     #dots {
       display: flex;
       align-items: center;
-      justify-content: safe center;
-      overflow: auto hidden;
-      scrollbar-width: none;
+      justify-content: center;
     }
-    .dot { display: grid; flex: 0 0 24px; place-items: center; height: 44px; border-radius: 8px; }
-    .dot::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
-    .dot[aria-current="true"]::before { width: 9px; height: 9px; background: var(--accent); }
+    .dot { display: grid; flex: 0 0 15px; place-items: center; height: 44px; }
+    .dot::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+    .dot[aria-current="true"]::before { width: 8px; height: 8px; background: var(--accent); }
   </style>
 </head>
 <body data-source="local">
@@ -394,9 +403,9 @@
 
     function openPhoto(index, trigger) {
       openedPhoto = trigger;
-      dots.replaceChildren(...photos.map(({ name }, position) => {
-        const dot = makeButton('', 'dot', () => showPhoto(position, true));
-        dot.setAttribute('aria-label', 'Photo ' + (position + 1) + ': ' + name);
+      const dotCount = Math.min(5, photos.length);
+      dots.replaceChildren(...Array.from({ length: dotCount }, () => {
+        const dot = makeButton('', 'dot', () => showPhoto(Number(dot.dataset.index), true));
         return dot;
       }));
       dots.hidden = photos.length < 2;
@@ -415,10 +424,17 @@
       fullImage.alt = name;
       byId('photo-status').textContent = (index + 1) + ' of ' + photos.length + '. ' + name;
 
-      const selected = dots.children[index];
-      dots.querySelector('[aria-current="true"]')?.removeAttribute('aria-current');
-      selected.setAttribute('aria-current', 'true');
-      dots.scrollLeft = selected.offsetLeft - dots.firstElementChild.offsetLeft + (selected.offsetWidth - dots.clientWidth) / 2;
+      const dotCount = dots.children.length;
+      const first = Math.max(0, Math.min(index - Math.floor(dotCount / 2), photos.length - dotCount));
+      const focusedDot = dots.contains(document.activeElement);
+      for (let slot = 0; slot < dotCount; slot++) {
+        const position = first + slot;
+        const dot = dots.children[slot];
+        dot.dataset.index = position;
+        dot.setAttribute('aria-label', 'Photo ' + (position + 1) + ': ' + photos[position].name);
+        dot.setAttribute('aria-current', position === index ? 'true' : 'false');
+      }
+      if (focusedDot) dots.children[index - first]?.focus({ preventScroll: true });
 
       if (animate && direction && !reduceMotion.matches) {
         slideAnimation = fullImage.animate(
