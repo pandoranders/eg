@@ -309,14 +309,17 @@
     const heading = byId('album-name');
     const viewer = byId('viewer');
     const stage = byId('stage');
-    const fullImage = byId('full-image');
+    let fullImage = byId('full-image');
     const dots = byId('dots');
     const order = new Intl.Collator(undefined, { numeric: true });
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const pointers = new Map();
+    const preparedPhotos = new Map();
     let photos = [];
     let albumPath = [];
     let activePhoto = 0;
+    let requestedPhoto = 0;
+    let photoRequest = 0;
     let rootScroll = 0;
     let albumDrag;
     let ignoreAlbumClick = false;
@@ -448,6 +451,8 @@
 
     function openPhoto(index, trigger) {
       openedPhoto = trigger;
+      preparedPhotos.clear();
+      fullImage.hidden = true;
       const dotCount = Math.min(5, photos.length);
       dots.style.setProperty('--dot-count', dotCount);
       dots.replaceChildren(...Array.from({ length: dotCount }, () => {
@@ -456,19 +461,45 @@
       }));
       dots.hidden = photos.length < 2;
       viewer.showModal();
+      updateDots(index, false);
       showPhoto(index);
     }
 
-    function showPhoto(index, animate = false) {
+    function preparePhoto(index) {
+      if (!photos[index]) return;
+      if (!preparedPhotos.has(index)) {
+        const image = new Image();
+        image.alt = photos[index].name;
+        image.draggable = false;
+        image.decoding = 'async';
+        image.src = photos[index].url;
+        // Retain the image element so the viewer can use the already-decoded bitmap.
+        preparedPhotos.set(index, image.decode().then(() => image, () => image));
+      }
+      return preparedPhotos.get(index);
+    }
+
+    async function showPhoto(index, animate = false) {
       if (index < 0 || index >= photos.length) return;
+      requestedPhoto = index;
+      const request = ++photoRequest;
+      const ready = preparePhoto(index);
+      for (const preparedIndex of preparedPhotos.keys()) {
+        if (Math.abs(preparedIndex - index) > 1) preparedPhotos.delete(preparedIndex);
+      }
+      const image = await ready;
+      if (request !== photoRequest || !viewer.open) return;
+
       const direction = Math.sign(index - activePhoto);
       activePhoto = index;
-      const { name, url } = photos[index];
+      const previous = fullImage;
+      fullImage = image;
+      fullImage.id = 'full-image';
+      fullImage.hidden = false;
       slideAnimation?.cancel();
       resetZoom();
-      fullImage.src = url;
-      fullImage.alt = name;
-      byId('photo-status').textContent = (index + 1) + ' of ' + photos.length + '. ' + name;
+      if (previous !== fullImage) previous.replaceWith(fullImage);
+      byId('photo-status').textContent = (index + 1) + ' of ' + photos.length + '. ' + image.alt;
 
       updateDots(index, animate);
 
@@ -478,6 +509,8 @@
           { duration: 180, easing: 'ease-out' }
         );
       }
+      preparePhoto(index - 1);
+      preparePhoto(index + 1);
     }
 
     function updateDots(index, animate) {
@@ -586,7 +619,7 @@
       const dx = point.x - start.x;
       const dy = point.y - start.y;
       if (start.canSwipe && Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(dy) * 1.25) {
-        showPhoto(activePhoto + (dx < 0 ? 1 : -1), true);
+        showPhoto(requestedPhoto + (dx < 0 ? 1 : -1), true);
       } else if (event.pointerType === 'touch' && separation(start, point) < 12) {
         const time = performance.now();
         if (lastTap && time - lastTap.time < 330 && separation(lastTap, point) < 28) {
@@ -606,7 +639,6 @@
       zoomAt(zoom > 1 ? 1 : 2.5, pointerPoint(event));
     });
     window.addEventListener('resize', paintZoom);
-    fullImage.addEventListener('load', paintZoom);
 
     albums.addEventListener('pointerdown', event => {
       ignoreAlbumClick = false;
@@ -655,6 +687,9 @@
     byId('close-folder').addEventListener('click', () => showAlbum(albumPath.slice(0, 1), true, -1));
     byId('close-photo').addEventListener('click', () => viewer.close());
     viewer.addEventListener('close', () => {
+      ++photoRequest;
+      preparedPhotos.clear();
+      slideAnimation?.cancel();
       pointers.clear();
       dragStart = undefined;
       resetZoom();
@@ -677,7 +712,7 @@
       if (!viewer.open || event.altKey) return;
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         event.preventDefault();
-        showPhoto(activePhoto + (event.key === 'ArrowLeft' ? -1 : 1), true);
+        showPhoto(requestedPhoto + (event.key === 'ArrowLeft' ? -1 : 1), true);
       } else if (['+', '=', '-', '0'].includes(event.key)) {
         event.preventDefault();
         const box = stage.getBoundingClientRect();
