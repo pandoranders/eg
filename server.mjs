@@ -1,9 +1,14 @@
+import { execFile } from 'node:child_process';
 import { createReadStream } from 'node:fs';
 import { lstat, mkdir, readdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { basename, extname, isAbsolute, join, relative, sep } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+
+const runFile = promisify(execFile);
+const project = fileURLToPath(new URL('./', import.meta.url));
 
 const types = new Map(Object.entries({
   '.avif': 'image/avif',
@@ -31,12 +36,23 @@ const appAssets = new Map([
   ['/app-icon-512.png', 'image/png'],
 ]);
 
+async function gitAddedAt(name) {
+  try {
+    const { stdout } = await runFile('git',
+      ['log', '--reverse', '--format=%cI', '--diff-filter=A', '--no-renames', '--', `images/${name}`],
+      { cwd: project });
+    return stdout.trim().split(/\r?\n/, 1)[0] || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 async function scanAlbum(folders = [], staticPaths = false, addedDates = new Map()) {
   const album = { name: folders.at(-1) ?? basename(images), children: [], photos: [] };
   const directory = join(root, ...folders);
   const entries = await readdir(directory, { withFileTypes: true });
   if (folders.length === 1) {
-    const priorDate = addedDates.get(album.name);
+    const priorDate = addedDates.get(album.name) ?? (staticPaths ? await gitAddedAt(album.name) : undefined);
     if (priorDate) {
       album.addedAt = priorDate;
     } else {
