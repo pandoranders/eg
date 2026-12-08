@@ -105,7 +105,7 @@
       scroll-snap-align: center;
     }
     #gallery[data-view="root"] .album-cover { height: max(12rem, calc(100dvh - var(--top) - var(--bottom) - 4.25rem)); aspect-ratio: auto; }
-    #gallery[data-view="root"] .album-label { margin-top: .85rem; font-size: clamp(1.05rem, 4vw, 1.35rem); }
+    #gallery[data-view="root"] .folder-title { max-width: 100%; margin: .85rem auto 0; }
     #gallery[data-view="root"] #photos { margin: .9rem var(--gutter) 0; }
 
     #gallery[data-view="root"] #albums.is-dragging {
@@ -145,15 +145,16 @@
       border-radius: 999px;
       background: var(--accent);
       color: var(--page);
+      text-align: center;
     }
-    #album-name {
+    .folder-name {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
       font-size: clamp(1.05rem, 4vw, 1.35rem);
       line-height: 1.1;
     }
-    #photo-count { font-size: .92rem; line-height: 1.2; }
+    .folder-photo-count { font-size: .92rem; line-height: 1.2; }
     .close {
       display: grid;
       place-items: center;
@@ -279,8 +280,8 @@
   -->
   <footer id="folder-bar" hidden>
     <div class="folder-title">
-      <h1 id="album-name" tabindex="-1"></h1>
-      <p id="photo-count"></p>
+      <h1 id="album-name" class="folder-name" tabindex="-1"></h1>
+      <p id="photo-count" class="folder-photo-count"></p>
     </div>
     <button id="close-folder" class="close" type="button" aria-label="Close folder and return to albums">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -374,9 +375,14 @@
       return image;
     }
 
+    function photoCountLabel(count) {
+      return count + (count === 1 ? ' photo' : ' photos');
+    }
+
     function albumCard(child, path) {
+      const isRoot = path.length === 1;
       const button = makeButton('', 'album', () => {
-        if (path.length === 1) rootScroll = albums.scrollLeft;
+        if (isRoot) rootScroll = albums.scrollLeft;
         showAlbum([...path, child], true, 1);
       });
       const cover = document.createElement('span');
@@ -384,9 +390,20 @@
       const photo = albumCover(child);
       if (photo) cover.append(thumbnail(photo.url));
       const label = document.createElement('span');
-      label.className = 'album-label';
+      label.className = isRoot ? 'folder-name' : 'album-label';
       label.textContent = child.name;
-      button.append(cover, label);
+      button.append(cover);
+      if (isRoot) {
+        const title = document.createElement('span');
+        title.className = 'folder-title';
+        const count = document.createElement('span');
+        count.className = 'folder-photo-count';
+        count.textContent = photoCountLabel(child.photos.length);
+        title.append(label, count);
+        button.append(title);
+      } else {
+        button.append(label);
+      }
       return listItem(button);
     }
 
@@ -418,7 +435,7 @@
       gallery.dataset.view = isRoot ? 'root' : 'folder';
       document.title = album.name;
       heading.textContent = album.name;
-      byId('photo-count').textContent = photos.length + (photos.length === 1 ? ' photo' : ' photos');
+      byId('photo-count').textContent = photoCountLabel(photos.length);
       byId('folder-bar').hidden = isRoot;
 
       albums.replaceChildren(...children.map(child => albumCard(child, path)));
