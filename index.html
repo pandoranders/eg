@@ -118,8 +118,14 @@
     #albums.is-dragging .album { cursor: grabbing; }
 
     #photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: clamp(.55rem, 3vw, 1.2rem); }
+    #gallery[data-view="folder"] #photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     #photos > li { position: relative; min-width: 0; aspect-ratio: 1.04; }
-    #photos > li:nth-child(10n + 5), #photos > li:nth-child(10n + 6) { grid-column: span 2; aspect-ratio: auto; }
+    #gallery[data-view="root"] #photos > li:is(:nth-child(10n + 5), :nth-child(10n + 6)),
+    #gallery[data-view="folder"] #photos > li:is(:nth-child(5n + 5), :last-child:nth-child(5n + 1), :last-child:nth-child(5n + 3)) {
+      grid-column: span 2;
+      aspect-ratio: auto;
+    }
+    #gallery[data-view="folder"] #photos > li:only-child { aspect-ratio: 2.08; }
     .photo { position: absolute; inset: 0; height: 100%; overflow: hidden; background: var(--matte); }
 
     #folder-bar {
