@@ -378,7 +378,8 @@
     }
 
     function albumCover(album) {
-      const ownPhoto = [...album.photos].sort(byName)[0];
+      const ownPhotos = [...album.photos].sort(byName);
+      const ownPhoto = ownPhotos.find(photo => /^cover\.(jpe?g|png|webp)$/i.test(photo.name)) ?? ownPhotos[0];
       if (ownPhoto) return ownPhoto;
       for (const child of sortedChildren(album)) {
         const photo = albumCover(child);
