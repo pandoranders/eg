@@ -105,7 +105,7 @@
       scroll-snap-align: center;
     }
     #gallery[data-view="root"] .album-cover { height: max(12rem, calc(100dvh - var(--top) - var(--bottom) - 4.25rem)); aspect-ratio: auto; }
-    #gallery[data-view="root"] .album-label { margin-top: .85rem; font-size: clamp(1.05rem, 4vw, 1.35rem); }
+    #gallery[data-view="root"] .folder-title { max-width: 100%; margin: .85rem auto 0; }
     #gallery[data-view="root"] #photos { margin: .9rem var(--gutter) 0; }
 
     #gallery[data-view="root"] #albums.is-dragging {
@@ -145,15 +145,16 @@
       border-radius: 999px;
       background: var(--accent);
       color: var(--page);
+      text-align: center;
     }
-    #album-name {
+    .folder-name {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
       font-size: clamp(1.05rem, 4vw, 1.35rem);
       line-height: 1.1;
     }
-    #photo-count { font-size: .92rem; line-height: 1.2; }
+    .folder-photo-count { font-size: .92rem; line-height: 1.2; }
     .close {
       display: grid;
       place-items: center;
@@ -194,13 +195,9 @@
     #stage {
       grid-row: 2;
       position: relative;
-      display: grid;
-      place-items: center;
       min-width: 0;
       min-height: 0;
       overflow: hidden;
-      border-radius: var(--radius);
-      background: var(--matte);
       touch-action: none;
     }
     #full-image {
@@ -209,10 +206,11 @@
       left: 50%;
       translate: -50% -50%;
       display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
       object-position: center;
+      border-radius: var(--radius);
       user-select: none;
       -webkit-user-drag: none;
       cursor: zoom-in;
@@ -282,8 +280,8 @@
   -->
   <footer id="folder-bar" hidden>
     <div class="folder-title">
-      <h1 id="album-name" tabindex="-1"></h1>
-      <p id="photo-count"></p>
+      <h1 id="album-name" class="folder-name" tabindex="-1"></h1>
+      <p id="photo-count" class="folder-photo-count"></p>
     </div>
     <button id="close-folder" class="close" type="button" aria-label="Close folder and return to albums">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -312,14 +310,17 @@
     const heading = byId('album-name');
     const viewer = byId('viewer');
     const stage = byId('stage');
-    const fullImage = byId('full-image');
+    let fullImage = byId('full-image');
     const dots = byId('dots');
     const order = new Intl.Collator(undefined, { numeric: true });
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const pointers = new Map();
+    const preparedPhotos = new Map();
     let photos = [];
     let albumPath = [];
     let activePhoto = 0;
+    let requestedPhoto = 0;
+    let photoRequest = 0;
     let rootScroll = 0;
     let albumDrag;
     let ignoreAlbumClick = false;
@@ -374,9 +375,14 @@
       return image;
     }
 
+    function photoCountLabel(count) {
+      return count + (count === 1 ? ' photo' : ' photos');
+    }
+
     function albumCard(child, path) {
+      const isRoot = path.length === 1;
       const button = makeButton('', 'album', () => {
-        if (path.length === 1) rootScroll = albums.scrollLeft;
+        if (isRoot) rootScroll = albums.scrollLeft;
         showAlbum([...path, child], true, 1);
       });
       const cover = document.createElement('span');
@@ -384,9 +390,20 @@
       const photo = albumCover(child);
       if (photo) cover.append(thumbnail(photo.url));
       const label = document.createElement('span');
-      label.className = 'album-label';
+      label.className = isRoot ? 'folder-name' : 'album-label';
       label.textContent = child.name;
-      button.append(cover, label);
+      button.append(cover);
+      if (isRoot) {
+        const title = document.createElement('span');
+        title.className = 'folder-title';
+        const count = document.createElement('span');
+        count.className = 'folder-photo-count';
+        count.textContent = photoCountLabel(child.photos.length);
+        title.append(label, count);
+        button.append(title);
+      } else {
+        button.append(label);
+      }
       return listItem(button);
     }
 
@@ -418,7 +435,7 @@
       gallery.dataset.view = isRoot ? 'root' : 'folder';
       document.title = album.name;
       heading.textContent = album.name;
-      byId('photo-count').textContent = photos.length + (photos.length === 1 ? ' photo' : ' photos');
+      byId('photo-count').textContent = photoCountLabel(photos.length);
       byId('folder-bar').hidden = isRoot;
 
       albums.replaceChildren(...children.map(child => albumCard(child, path)));
@@ -451,6 +468,8 @@
 
     function openPhoto(index, trigger) {
       openedPhoto = trigger;
+      preparedPhotos.clear();
+      fullImage.hidden = true;
       const dotCount = Math.min(5, photos.length);
       dots.style.setProperty('--dot-count', dotCount);
       dots.replaceChildren(...Array.from({ length: dotCount }, () => {
@@ -459,19 +478,45 @@
       }));
       dots.hidden = photos.length < 2;
       viewer.showModal();
+      updateDots(index, false);
       showPhoto(index);
     }
 
-    function showPhoto(index, animate = false) {
+    function preparePhoto(index) {
+      if (!photos[index]) return;
+      if (!preparedPhotos.has(index)) {
+        const image = new Image();
+        image.alt = photos[index].name;
+        image.draggable = false;
+        image.decoding = 'async';
+        image.src = photos[index].url;
+        // Retain the image element so the viewer can use the already-decoded bitmap.
+        preparedPhotos.set(index, image.decode().then(() => image, () => image));
+      }
+      return preparedPhotos.get(index);
+    }
+
+    async function showPhoto(index, animate = false) {
       if (index < 0 || index >= photos.length) return;
+      requestedPhoto = index;
+      const request = ++photoRequest;
+      const ready = preparePhoto(index);
+      for (const preparedIndex of preparedPhotos.keys()) {
+        if (Math.abs(preparedIndex - index) > 1) preparedPhotos.delete(preparedIndex);
+      }
+      const image = await ready;
+      if (request !== photoRequest || !viewer.open) return;
+
       const direction = Math.sign(index - activePhoto);
       activePhoto = index;
-      const { name, url } = photos[index];
+      const previous = fullImage;
+      fullImage = image;
+      fullImage.id = 'full-image';
+      fullImage.hidden = false;
       slideAnimation?.cancel();
       resetZoom();
-      fullImage.src = url;
-      fullImage.alt = name;
-      byId('photo-status').textContent = (index + 1) + ' of ' + photos.length + '. ' + name;
+      if (previous !== fullImage) previous.replaceWith(fullImage);
+      byId('photo-status').textContent = (index + 1) + ' of ' + photos.length + '. ' + image.alt;
 
       updateDots(index, animate);
 
@@ -481,6 +526,8 @@
           { duration: 180, easing: 'ease-out' }
         );
       }
+      preparePhoto(index - 1);
+      preparePhoto(index + 1);
     }
 
     function updateDots(index, animate) {
@@ -518,7 +565,7 @@
       const { clientWidth, clientHeight } = stage;
       const { naturalWidth, naturalHeight } = fullImage;
       const fit = naturalWidth && naturalHeight
-        ? Math.max(clientWidth / naturalWidth, clientHeight / naturalHeight)
+        ? Math.min(clientWidth / naturalWidth, clientHeight / naturalHeight)
         : 0;
       const width = naturalWidth * fit;
       const height = naturalHeight * fit;
@@ -589,7 +636,7 @@
       const dx = point.x - start.x;
       const dy = point.y - start.y;
       if (start.canSwipe && Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(dy) * 1.25) {
-        showPhoto(activePhoto + (dx < 0 ? 1 : -1), true);
+        showPhoto(requestedPhoto + (dx < 0 ? 1 : -1), true);
       } else if (event.pointerType === 'touch' && separation(start, point) < 12) {
         const time = performance.now();
         if (lastTap && time - lastTap.time < 330 && separation(lastTap, point) < 28) {
@@ -609,7 +656,6 @@
       zoomAt(zoom > 1 ? 1 : 2.5, pointerPoint(event));
     });
     window.addEventListener('resize', paintZoom);
-    fullImage.addEventListener('load', paintZoom);
 
     albums.addEventListener('pointerdown', event => {
       ignoreAlbumClick = false;
@@ -658,6 +704,9 @@
     byId('close-folder').addEventListener('click', () => showAlbum(albumPath.slice(0, 1), true, -1));
     byId('close-photo').addEventListener('click', () => viewer.close());
     viewer.addEventListener('close', () => {
+      ++photoRequest;
+      preparedPhotos.clear();
+      slideAnimation?.cancel();
       pointers.clear();
       dragStart = undefined;
       resetZoom();
@@ -680,7 +729,7 @@
       if (!viewer.open || event.altKey) return;
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         event.preventDefault();
-        showPhoto(activePhoto + (event.key === 'ArrowLeft' ? -1 : 1), true);
+        showPhoto(requestedPhoto + (event.key === 'ArrowLeft' ? -1 : 1), true);
       } else if (['+', '=', '-', '0'].includes(event.key)) {
         event.preventDefault();
         const box = stage.getBoundingClientRect();

@@ -25,6 +25,41 @@
       "addedAt": "2026-12-07T22:37:17Z"
     },
     {
+      "name": "Padel",
+      "children": [],
+      "photos": [
+        {
+          "name": "IMG_6046.JPEG",
+          "url": "./images/Padel/IMG_6046.JPEG"
+        },
+        {
+          "name": "IMG_6047.JPEG",
+          "url": "./images/Padel/IMG_6047.JPEG"
+        },
+        {
+          "name": "IMG_6048.JPEG",
+          "url": "./images/Padel/IMG_6048.JPEG"
+        },
+        {
+          "name": "IMG_6049.JPEG",
+          "url": "./images/Padel/IMG_6049.JPEG"
+        },
+        {
+          "name": "IMG_6050.JPEG",
+          "url": "./images/Padel/IMG_6050.JPEG"
+        },
+        {
+          "name": "IMG_6051.JPEG",
+          "url": "./images/Padel/IMG_6051.JPEG"
+        },
+        {
+          "name": "IMG_6052.JPEG",
+          "url": "./images/Padel/IMG_6052.JPEG"
+        }
+      ],
+      "addedAt": "2026-12-08T01:06:29+01:00"
+    },
+    {
       "name": "Paris",
       "children": [],
       "photos": [
