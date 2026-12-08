@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#1c1f21">
+  <meta name="theme-color" content="#fbf9f6">
   <meta name="apple-mobile-web-app-title" content="e-gallery">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="180x180" href="./app-icon.png">
@@ -11,14 +11,16 @@
   <title>e-gallery</title>
   <style>
     :root {
-      color-scheme: dark;
+      color-scheme: light;
       font: 100%/1.4 system-ui, sans-serif;
-      --page: #111315;
-      --page-gradient: linear-gradient(to bottom, #1c1f21, var(--page));
-      --matte: #1c1c1f;
-      --muted: #8e8e93;
-      --accent: #d4a28b;
-      color: var(--accent);
+      --page: #f1ebe5;
+      --page-gradient: linear-gradient(to bottom, #fbf9f6, var(--page));
+      --matte: #e9ded7;
+      --ink: #322824;
+      --muted: #76645b;
+      --accent: #e4c7b9;
+      --active: #905742;
+      color: var(--ink);
       background: var(--page) var(--page-gradient) fixed;
       --gutter: max(clamp(.875rem, 3vw, 2rem), env(safe-area-inset-left), env(safe-area-inset-right));
       --bottom: max(.95rem, env(safe-area-inset-bottom));
@@ -67,7 +69,7 @@
       overflow: hidden;
       aspect-ratio: 4 / 3;
       border-radius: var(--radius);
-      background: var(--accent);
+      background: var(--matte);
     }
     .album-cover img, .photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .album-cover img { grid-area: 1 / 1; }
@@ -75,7 +77,7 @@
       content: '';
       width: 2.25rem;
       height: 1.6rem;
-      border: 1px solid var(--page);
+      border: 1px solid var(--muted);
       border-radius: .4rem;
     }
     .album-label { display: block; margin-top: .65rem; overflow-wrap: anywhere; }
@@ -118,7 +120,7 @@
     #photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: clamp(.55rem, 3vw, 1.2rem); }
     #photos > li { position: relative; min-width: 0; aspect-ratio: 1.04; }
     #photos > li:nth-child(10n + 5), #photos > li:nth-child(10n + 6) { grid-column: span 2; aspect-ratio: auto; }
-    .photo { position: absolute; inset: 0; height: 100%; overflow: hidden; background: var(--accent); }
+    .photo { position: absolute; inset: 0; height: 100%; overflow: hidden; background: var(--matte); }
 
     #folder-bar {
       position: fixed;
@@ -144,7 +146,7 @@
       padding-inline: .75rem;
       border-radius: 999px;
       background: var(--accent);
-      color: var(--page);
+      color: var(--ink);
       text-align: center;
     }
     .folder-name {
@@ -163,7 +165,7 @@
       height: var(--close-size);
       border-radius: 50%;
       background: var(--accent);
-      color: var(--page);
+      color: var(--ink);
     }
     .close:hover { filter: brightness(1.08); }
 
@@ -244,7 +246,7 @@
       transition: transform 180ms ease-out, background-color 180ms ease-out;
     }
     .dot[data-more="true"]::before { transform: scale(.55); }
-    .dot[aria-current="true"]::before { transform: scale(1); background: var(--accent); }
+    .dot[aria-current="true"]::before { transform: scale(1); background: var(--active); }
     @media (prefers-reduced-motion: reduce) {
       .dot::before { transition: none; }
     }
