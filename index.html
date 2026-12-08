@@ -323,8 +323,13 @@
     const order = new Intl.Collator(undefined, { numeric: true });
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const serverMode = document.body.dataset.source === 'server';
+    const liveMode = !serverMode && location.hostname === 'pandoranders.github.io' &&
+      location.pathname.startsWith('/eg/');
     const galleryUrl = serverMode ? './api/gallery' : /^https?:$/.test(location.protocol) ? './gallery.json' : null;
-    const galleryRefreshMs = 30_000;
+    const galleryRefreshMs = liveMode ? 120_000 : 30_000;
+    const githubApi = 'https://api.github.com/repos/pandoranders/eg/';
+    const githubPhotos = 'https://raw.githubusercontent.com/pandoranders/eg/';
+    const liveCacheKey = 'eg:github-gallery:v1';
     const pointers = new Map();
     const preparedPhotos = new Map();
     let photos = [];
@@ -335,6 +340,8 @@
     let rootScroll = 0;
     let galleryLoading = false;
     let gallerySnapshot;
+    let liveGallery;
+    let nextGitHubCheck = 0;
     let albumDrag;
     let ignoreAlbumClick = false;
     let openedPhoto;
@@ -800,6 +807,145 @@
       showAlbum([{ name: rootName, children: albums, photos: [] }], false);
     }
 
+    function validGallery(root) {
+      return typeof root?.name === 'string' && Array.isArray(root.children) && Array.isArray(root.photos);
+    }
+
+    function savedLiveGallery() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(liveCacheKey));
+        if (/^[a-f0-9]{40}$/.test(saved?.commit) && validGallery(saved.root)) return saved;
+      } catch {}
+    }
+
+    async function githubResponse(path) {
+      const response = await fetch(new URL(path, githubApi), {
+        cache: 'no-cache',
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (!response.ok) {
+        const retry = Number(response.headers.get('retry-after')) * 1000;
+        const reset = response.headers.get('x-ratelimit-remaining') === '0'
+          ? Number(response.headers.get('x-ratelimit-reset')) * 1000
+          : 0;
+        nextGitHubCheck = Math.max(nextGitHubCheck, Date.now() + retry, reset);
+        throw new Error('GitHub returned ' + response.status);
+      }
+      return response;
+    }
+
+    async function githubTree(sha, recursive = false) {
+      const path = 'git/trees/' + sha;
+      const response = await githubResponse(path + (recursive ? '?recursive=1' : ''));
+      const { tree, truncated } = await response.json();
+      if (!Array.isArray(tree)) throw new Error('Invalid GitHub tree');
+      if (!truncated) return tree;
+      if (!recursive) throw new Error('Incomplete GitHub directory');
+      const entries = [];
+      for (const entry of await githubTree(sha)) {
+        entries.push(entry);
+        if (entry.type === 'tree' && !entry.path.startsWith('.')) {
+          for (const child of await githubTree(entry.sha, true)) {
+            entries.push({ ...child, path: entry.path + '/' + child.path });
+          }
+        }
+      }
+      return entries;
+    }
+
+    function buildLiveGallery(entries, commit, previous) {
+      const root = { name: 'images', children: [], photos: [] };
+      const folders = new Map([['', root]]);
+      const existingPhotos = new Map();
+      function rememberPhotos(album, path) {
+        for (const photo of album.photos) existingPhotos.set(path + '/' + photo.name, photo);
+        for (const child of album.children) rememberPhotos(child, path + '/' + child.name);
+      }
+      if (previous) rememberPhotos(previous, '');
+      for (const entry of entries) {
+        if (entry.type !== 'blob' || entry.mode === '120000' ||
+            !/\.(avif|bmp|gif|ico|jpe?g|jfif|png|webp)$/i.test(entry.path)) continue;
+        const parts = entry.path.split('/');
+        if (parts.some(part => part.startsWith('.'))) continue;
+        const name = parts.pop();
+        let folderPath = '';
+        let album = root;
+        for (const folderName of parts) {
+          folderPath += '/' + folderName;
+          if (!folders.has(folderPath)) {
+            const child = { name: folderName, children: [], photos: [] };
+            album.children.push(child);
+            folders.set(folderPath, child);
+          }
+          album = folders.get(folderPath);
+        }
+        const old = existingPhotos.get('/' + entry.path);
+        const url = old?.blob === entry.sha ? old.url
+          : githubPhotos + commit + '/images/' + [...parts, name].map(encodeURIComponent).join('/');
+        album.photos.push({ name, url, blob: entry.sha });
+      }
+      return root;
+    }
+
+    async function githubAlbumDate(name, commit) {
+      const params = new URLSearchParams({ path: 'images/' + name, sha: commit, per_page: '1' });
+      const firstPage = await githubResponse('commits?' + params);
+      const lastPage = firstPage.headers.get('link')?.match(/<([^>]+)>; rel="last"/)?.[1];
+      // Ask for the oldest matching commit so a later photo upload preserves the album order.
+      const history = await (lastPage ? await githubResponse(lastPage) : firstPage).json();
+      const date = history[0]?.commit?.committer?.date;
+      if (!Number.isFinite(Date.parse(date))) throw new Error('Invalid album date');
+      return date;
+    }
+
+    async function refreshLiveGallery(previousRoot) {
+      if (Date.now() < nextGitHubCheck) return;
+      nextGitHubCheck = Date.now() + galleryRefreshMs;
+      const headResponse = await githubResponse('commits/main');
+      const { sha: commit, commit: info } = await headResponse.json();
+      if (!/^[a-f0-9]{40}$/.test(commit)) throw new Error('Invalid GitHub revision');
+      if (commit === liveGallery?.commit) return;
+
+      if (liveGallery) {
+        const comparison = await githubResponse('compare/' + liveGallery.commit + '...' + commit + '?per_page=1');
+        // Protect the saved list from an older response while still accepting committed deletions.
+        if ((await comparison.json()).status !== 'ahead') return;
+      }
+
+      const repository = await githubTree(info.tree.sha);
+      const images = repository.find(entry => entry.path === 'images' && entry.type === 'tree');
+      const sameImages = liveGallery && liveGallery.tree === images?.sha;
+      const root = sameImages ? liveGallery.root
+        : buildLiveGallery(images ? await githubTree(images.sha, true) : [], commit, liveGallery?.root);
+      const dates = new Map(previousRoot?.children.map(album => [album.name, album.addedAt]));
+      for (const album of root.children) {
+        if (!Number.isFinite(Date.parse(album.addedAt))) {
+          const date = dates.get(album.name);
+          album.addedAt = Number.isFinite(Date.parse(date)) ? date : await githubAlbumDate(album.name, commit);
+        }
+      }
+      liveGallery = { commit, tree: images?.sha, root };
+      try {
+        localStorage.setItem(liveCacheKey, JSON.stringify(liveGallery));
+      } catch {}
+    }
+
+    function renderGallery(root, refresh) {
+      const snapshot = JSON.stringify(root);
+      if (!canRefreshGallery() || snapshot === gallerySnapshot) return;
+      gallerySnapshot = snapshot;
+      rootScroll = 0;
+      if (!liveMode && !root.children.length && !root.photos.length) {
+        showSamples(root.name);
+        message.textContent = serverMode
+          ? 'Add photos or folders to images and reload.'
+          : 'Add photos or folders to images and regenerate gallery.json.';
+        message.hidden = false;
+      } else {
+        showAlbum([root], refresh && gallery.contains(document.activeElement));
+      }
+    }
+
     async function loadGallery(refresh = false) {
       if (!galleryUrl || galleryLoading || (refresh && !canRefreshGallery())) return;
       galleryLoading = true;
@@ -808,31 +954,34 @@
         message.hidden = false;
       }
       try {
+        if (liveMode) {
+          liveGallery ??= savedLiveGallery();
+          let previous = liveGallery?.root;
+          if (!previous && !gallerySnapshot) {
+            try {
+              const fallback = await fetch(galleryUrl, { signal: AbortSignal.timeout(4000) });
+              const root = fallback.ok ? await fallback.json() : null;
+              if (validGallery(root)) previous = root;
+            } catch {}
+          }
+          if (previous) renderGallery(previous, refresh);
+          await refreshLiveGallery(previous);
+          if (liveGallery) renderGallery(liveGallery.root, refresh);
+          return;
+        }
         const revision = Math.floor(Date.now() / galleryRefreshMs);
         const url = serverMode ? galleryUrl : galleryUrl + '?check=' + revision;
         const response = await fetch(url, { cache: 'no-store' });
         if (!response.ok) throw new Error('Could not read gallery');
         const root = await response.json();
-        if (typeof root.name !== 'string' || !Array.isArray(root.children) || !Array.isArray(root.photos)) {
-          throw new Error('Invalid gallery index');
-        }
-        const snapshot = JSON.stringify(root);
-        if (refresh && (!canRefreshGallery() || snapshot === gallerySnapshot)) return;
-        gallerySnapshot = snapshot;
-        rootScroll = 0;
-        if (!root.children.length && !root.photos.length) {
-          showSamples(root.name);
-          message.textContent = serverMode
-            ? 'Add photos or folders to images and reload.'
-            : 'Add photos or folders to images and regenerate gallery.json.';
-          message.hidden = false;
-        } else {
-          showAlbum([root], refresh && gallery.contains(document.activeElement));
-        }
+        if (!validGallery(root)) throw new Error('Invalid gallery index');
+        renderGallery(root, refresh);
       } catch {
-        if (refresh) return;
-        if (serverMode) {
-          message.textContent = 'Could not load the gallery. Reload the page to try again.';
+        if (gallerySnapshot || (refresh && !liveMode)) return;
+        if (serverMode || liveMode) {
+          message.textContent = liveMode
+            ? 'Could not reach GitHub. The gallery will try again automatically.'
+            : 'Could not load the gallery. Reload the page to try again.';
         } else {
           showSamples();
           message.textContent = 'Publish gallery.json alongside index.html to load photos from images.';
@@ -853,6 +1002,7 @@
         if (document.visibilityState === 'visible') loadGallery(true);
       };
       document.addEventListener('visibilitychange', refreshVisibleGallery);
+      window.addEventListener('online', refreshVisibleGallery);
       window.setInterval(refreshVisibleGallery, galleryRefreshMs);
       window.addEventListener('pageshow', event => {
         if (event.persisted) loadGallery(true);

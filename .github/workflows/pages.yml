@@ -3,6 +3,9 @@ name: Publish gallery
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'images/**'
+      - 'gallery.json'
   workflow_dispatch:
 
 permissions:

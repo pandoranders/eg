@@ -1,7 +1,7 @@
 const scope = new URL(self.registration.scope);
 const appUrl = path => new URL(path, scope).href;
 const prefix = 'eg-gallery:' + scope.href + ':';
-const shell = prefix + 'shell-v1';
+const shell = prefix + 'shell-v2';
 const gallery = prefix + 'gallery';
 const photoCache = prefix + 'photos';
 const shellFiles = ['index.html', 'manifest.webmanifest', 'app-icon.png', 'app-icon-192.png', 'app-icon-512.png'];
@@ -33,11 +33,13 @@ async function remember(cacheName, key, response) {
   }
 }
 
-function networkFirst(event, cacheName, key) {
+function networkFirst(event, cacheName, key, allowOpaque = false) {
   const request = event.request;
   const network = fetch(request).then(response => ({
     response,
-    copy: response.ok && response.status !== 206 ? response.clone() : null,
+    copy: (response.ok && response.status !== 206) || (allowOpaque && response.type === 'opaque')
+      ? response.clone()
+      : null,
   }));
   event.respondWith(network.then(
     ({ response }) => response,
@@ -51,8 +53,13 @@ function networkFirst(event, cacheName, key) {
 self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
-  if (request.headers.has('Range')) return;
+  if (request.method !== 'GET' || request.headers.has('Range')) return;
+  if (request.destination === 'image' && url.origin === 'https://raw.githubusercontent.com' &&
+      /^\/pandoranders\/eg\/[a-f0-9]{40}\/images\//.test(url.pathname)) {
+    networkFirst(event, photoCache, request, true);
+    return;
+  }
+  if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
 
   const path = url.pathname.slice(scope.pathname.length);
   if (request.mode === 'navigate' && ['', 'index.html', 'gallery.html'].includes(path)) {
