@@ -31,16 +31,26 @@ const appAssets = new Map([
   ['/app-icon-512.png', 'image/png'],
 ]);
 
-async function scanAlbum(folders = [], staticPaths = false) {
+async function scanAlbum(folders = [], staticPaths = false, addedDates = new Map()) {
   const album = { name: folders.at(-1) ?? basename(images), children: [], photos: [] };
-  const entries = await readdir(join(root, ...folders), { withFileTypes: true });
+  const directory = join(root, ...folders);
+  const entries = await readdir(directory, { withFileTypes: true });
+  if (folders.length === 1) {
+    const priorDate = addedDates.get(album.name);
+    if (priorDate) {
+      album.addedAt = priorDate;
+    } else {
+      const info = await lstat(directory);
+      album.addedAt = (info.birthtimeMs > 0 ? info.birthtime : info.mtime).toISOString();
+    }
+  }
   for (const entry of entries) {
     if (entry.name.startsWith('.')) continue;
     const parts = [...folders, entry.name];
     if (entry.isDirectory()) {
       let child;
       try {
-        child = await scanAlbum(parts, staticPaths);
+        child = await scanAlbum(parts, staticPaths, addedDates);
       } catch (error) {
         if (error.code === 'ENOENT' || error.code === 'ENOTDIR') continue;
         throw error;
@@ -123,8 +133,16 @@ const server = createServer(async (request, response) => {
 });
 
 if (process.argv.includes('--index')) {
-  const manifest = await scanAlbum([], true);
-  await writeFile(new URL('./gallery.json', import.meta.url), JSON.stringify(manifest, null, 2) + '\n');
+  const manifestPath = new URL('./gallery.json', import.meta.url);
+  const previous = await readFile(manifestPath, 'utf8').then(JSON.parse, error => {
+    if (error.code === 'ENOENT') return { children: [] };
+    throw error;
+  });
+  const addedDates = new Map(previous.children
+    .filter(album => typeof album.addedAt === 'string' && Number.isFinite(Date.parse(album.addedAt)))
+    .map(album => [album.name, album.addedAt]));
+  const manifest = await scanAlbum([], true, addedDates);
+  await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
   console.log('Created gallery.json from the images folder.');
 } else {
   server.listen(Number(process.env.PORT ?? 3000), process.env.HOST ?? '127.0.0.1', () => {

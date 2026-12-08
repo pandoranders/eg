@@ -350,8 +350,10 @@
 
     const byName = (first, second) => order.compare(first.name, second.name);
 
-    function sortedChildren(album) {
-      return [...album.children.values()].sort(byName);
+    function sortedChildren(album, newestFirst = false) {
+      return [...album.children.values()].sort(newestFirst
+        ? (a, b) => (Date.parse(b.addedAt) || 0) - (Date.parse(a.addedAt) || 0) || byName(a, b)
+        : byName);
     }
 
     function albumCover(album) {
@@ -411,7 +413,7 @@
       albumPath = path;
       const album = path.at(-1);
       const isRoot = path.length === 1;
-      const children = sortedChildren(album);
+      const children = sortedChildren(album, isRoot);
       photos = [...album.photos].sort(byName);
       gallery.dataset.view = isRoot ? 'root' : 'folder';
       document.title = album.name;
