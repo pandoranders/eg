@@ -97,6 +97,84 @@
         }
       ],
       "addedAt": "2026-12-07T22:37:10Z"
+    },
+    {
+      "name": "Paris test 2",
+      "children": [],
+      "photos": [
+        {
+          "name": "IMG_6124.JPEG",
+          "url": "./images/Paris%20test%202/IMG_6124.JPEG"
+        },
+        {
+          "name": "IMG_6125.JPEG",
+          "url": "./images/Paris%20test%202/IMG_6125.JPEG"
+        },
+        {
+          "name": "IMG_6126.JPEG",
+          "url": "./images/Paris%20test%202/IMG_6126.JPEG"
+        },
+        {
+          "name": "IMG_6127.JPEG",
+          "url": "./images/Paris%20test%202/IMG_6127.JPEG"
+        },
+        {
+          "name": "IMG_6128.JPEG",
+          "url": "./images/Paris%20test%202/IMG_6128.JPEG"
+        },
+        {
+          "name": "IMG_6129.JPEG",
+          "url": "./images/Paris%20test%202/IMG_6129.JPEG"
+        },
+        {
+          "name": "IMG_6130.JPEG",
+          "url": "./images/Paris%20test%202/IMG_6130.JPEG"
+        },
+        {
+          "name": "IMG_6131.JPEG",
+          "url": "./images/Paris%20test%202/IMG_6131.JPEG"
+        }
+      ],
+      "addedAt": "2026-12-08T01:28:55+01:00"
+    },
+    {
+      "name": "Paris test 2 - Copy",
+      "children": [],
+      "photos": [
+        {
+          "name": "IMG_6124.JPEG",
+          "url": "./images/Paris%20test%202%20-%20Copy/IMG_6124.JPEG"
+        },
+        {
+          "name": "IMG_6125.JPEG",
+          "url": "./images/Paris%20test%202%20-%20Copy/IMG_6125.JPEG"
+        },
+        {
+          "name": "IMG_6126.JPEG",
+          "url": "./images/Paris%20test%202%20-%20Copy/IMG_6126.JPEG"
+        },
+        {
+          "name": "IMG_6127.JPEG",
+          "url": "./images/Paris%20test%202%20-%20Copy/IMG_6127.JPEG"
+        },
+        {
+          "name": "IMG_6128.JPEG",
+          "url": "./images/Paris%20test%202%20-%20Copy/IMG_6128.JPEG"
+        },
+        {
+          "name": "IMG_6129.JPEG",
+          "url": "./images/Paris%20test%202%20-%20Copy/IMG_6129.JPEG"
+        },
+        {
+          "name": "IMG_6130.JPEG",
+          "url": "./images/Paris%20test%202%20-%20Copy/IMG_6130.JPEG"
+        },
+        {
+          "name": "IMG_6131.JPEG",
+          "url": "./images/Paris%20test%202%20-%20Copy/IMG_6131.JPEG"
+        }
+      ],
+      "addedAt": "2026-12-08T01:40:02+01:00"
     }
   ],
   "photos": []
