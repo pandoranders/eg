@@ -58,7 +58,7 @@ self.addEventListener('fetch', event => {
   if (request.mode === 'navigate' && ['', 'index.html', 'gallery.html'].includes(path)) {
     networkFirst(event, shell, appUrl('index.html'));
   } else if (path === 'gallery.json' || path === 'api/gallery') {
-    networkFirst(event, gallery, request);
+    networkFirst(event, gallery, appUrl(path));
   } else if (path.startsWith('images/') || path === 'photo') {
     networkFirst(event, photoCache, request);
   } else if (shellFiles.includes(path)) {

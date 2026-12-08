@@ -316,6 +316,7 @@
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const serverMode = document.body.dataset.source === 'server';
     const galleryUrl = serverMode ? './api/gallery' : /^https?:$/.test(location.protocol) ? './gallery.json' : null;
+    const galleryRefreshMs = 30_000;
     const pointers = new Map();
     const preparedPhotos = new Map();
     let photos = [];
@@ -799,7 +800,9 @@
         message.hidden = false;
       }
       try {
-        const response = await fetch(galleryUrl, { cache: 'no-store' });
+        const revision = Math.floor(Date.now() / galleryRefreshMs);
+        const url = serverMode ? galleryUrl : galleryUrl + '?check=' + revision;
+        const response = await fetch(url, { cache: 'no-store' });
         if (!response.ok) throw new Error('Could not read gallery');
         const root = await response.json();
         if (typeof root.name !== 'string' || !Array.isArray(root.children) || !Array.isArray(root.photos)) {
@@ -838,9 +841,11 @@
 
     if (galleryUrl) {
       loadGallery();
-      document.addEventListener('visibilitychange', () => {
+      const refreshVisibleGallery = () => {
         if (document.visibilityState === 'visible') loadGallery(true);
-      });
+      };
+      document.addEventListener('visibilitychange', refreshVisibleGallery);
+      window.setInterval(refreshVisibleGallery, galleryRefreshMs);
       window.addEventListener('pageshow', event => {
         if (event.persisted) loadGallery(true);
       });
